@@ -4,7 +4,8 @@
     "lib": ["ES2022", "DOM"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "types": ["node"],
+    "moduleDetection": "force",
+    "types": [],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -14,8 +15,7 @@
     "isolatedDeclarations": true,
     "declaration": true,
     "skipLibCheck": true,
-    "noEmit": true,
-    "moduleDetection": "force"
+    "noEmit": true
   },
-  "include": ["src", "test", "*.config.ts"]
+  "include": ["src"]
 }

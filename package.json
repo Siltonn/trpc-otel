@@ -32,7 +32,7 @@
   },
   "scripts": {
     "build": "tsdown && publint --strict --pack npm && attw --pack . --profile esm-only",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "lint": "oxlint",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -42,9 +42,9 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
     "@changesets/cli": "3.1.0",
-    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/api": "1.10.0",
     "@opentelemetry/context-async-hooks": "3.1.1",
-    "@opentelemetry/sdk-trace-base": "2.12.0",
+    "@opentelemetry/sdk-trace": "3.1.1",
     "@trpc/client": "11.32.2",
     "@trpc/server": "11.32.2",
     "@types/node": "22.20.7",
