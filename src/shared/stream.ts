@@ -4,18 +4,20 @@ import {
   ATTR_TRPC_STREAM_FIRST_CHUNK_MS,
   ATTR_TRPC_STREAM_OUTCOME,
 } from '../shared/attributes';
-import type { WaitUntil } from './context';
-import { recordError, type IsError } from './errors';
 
 export type StreamOutcome = 'completed' | 'cancelled' | 'error';
 
+/** Registers a promise the platform must wait for before shutting down, such as `ctx.waitUntil`. */
+export type WaitUntil = (promise: Promise<unknown>) => void;
+
 export interface TraceStreamOptions {
-  isError: IsError;
+  /** Records an error thrown by the stream on the span. Server and client apply different rules. */
+  recordError: (span: Span, error: unknown) => void;
   /** When it aborts, the span ends as cancelled even if nobody consumes the stream. */
   signal?: AbortSignal | undefined;
   /** Serverless platforms: keeps the runtime alive until the stream has ended. */
   waitUntil?: WaitUntil | undefined;
-  /** `performance.now()` at the moment the procedure span started. */
+  /** `performance.now()` at the moment the span started. */
   startedAt: number;
 }
 
@@ -28,8 +30,9 @@ export function isAsyncIterable(value: unknown): value is AsyncIterable<unknown>
 }
 
 /**
- * Wraps a streamed procedure result so the span stays open until the stream completes,
- * fails or is cancelled, and every pull runs inside the span's context.
+ * Wraps a streamed result so the span stays open until the stream completes, fails or is
+ * cancelled, and every pull runs inside the span's context. Shared by the server middleware
+ * (procedure spans) and the client link (client spans of streamed queries).
  */
 export function traceStream<T>(
   iterable: AsyncIterable<T>,
@@ -53,7 +56,7 @@ export function traceStream<T>(
       options.signal?.removeEventListener('abort', onAbort);
       span.setAttribute(ATTR_TRPC_STREAM_CHUNKS, chunks);
       span.setAttribute(ATTR_TRPC_STREAM_OUTCOME, outcome);
-      if (outcome === 'error') recordError(span, error, options.isError);
+      if (outcome === 'error') options.recordError(span, error);
     } catch (ownError) {
       diag.warn('trpc-otel: failed to record stream result', ownError);
     } finally {

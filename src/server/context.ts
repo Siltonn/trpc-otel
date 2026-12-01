@@ -1,3 +1,7 @@
+import type { WaitUntil } from '../shared/stream';
+
+export type { WaitUntil };
+
 /**
  * Request headers in any shape a tRPC adapter hands to `createContext`: a Fetch `Headers`
  * object (fetch, Next.js app router, Workers) or a Node.js headers record (standalone,
@@ -6,9 +10,6 @@
 export type HeadersLike =
   | { get(name: string): string | null }
   | Readonly<Record<string, string | readonly string[] | undefined>>;
-
-/** Registers a promise the platform must wait for before shutting down, such as `ctx.waitUntil`. */
-export type WaitUntil = (promise: Promise<unknown>) => void;
 
 export interface OtelContextOptions {
   /** The incoming request headers. Needed to link each call in a batch to its client span. */

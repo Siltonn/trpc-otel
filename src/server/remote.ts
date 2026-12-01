@@ -9,10 +9,8 @@ import {
   type SpanContext,
   type TextMapGetter,
 } from '@opentelemetry/api';
+import { TRPC_TRACEPARENT_HEADER } from '../shared/traceparent';
 import { getHeader, headerKeys, type HeadersLike } from './context';
-
-/** Our header: one W3C traceparent per call in the batch, comma separated, in batch order. */
-export const TRPC_TRACEPARENT_HEADER = 'trpc-traceparent';
 
 /** Headers longer than this are dropped without being parsed. */
 export const MAX_TRPC_TRACEPARENT_LENGTH: number = 8 * 1024;

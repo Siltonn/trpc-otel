@@ -18,7 +18,7 @@ import {
 import { readOtelContext, type OtelContextOptions, type WaitUntil } from './context';
 import { defaultIsError, recordError, type IsError } from './errors';
 import { resolveParent, type RemoteContextMode, type ResolvedParent } from './remote';
-import { isAsyncIterable, traceStream } from './stream';
+import { isAsyncIterable, traceStream } from '../shared/stream';
 
 const TRACER_NAME = 'trpc-otel';
 
@@ -132,7 +132,7 @@ export function otelMiddleware(options: OtelMiddlewareOptions = {}): OtelMiddlew
         recordError(span, outcome.error, isError);
       } else if (isAsyncIterable(outcome.data)) {
         const data = traceStream(outcome.data, span, spanContext, {
-          isError,
+          recordError: (target, error) => recordError(target, error, isError),
           signal: opts.signal,
           waitUntil,
           startedAt,
