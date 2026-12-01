@@ -1,6 +1,6 @@
-# trpc-otel
-
-**OpenTelemetry tracing for tRPC v11.** One span per procedure, streams traced end to end, every call in a batch on its own trace, and errors that match your alerts.
+<p align="center">
+  <img src="docs/images/hero.svg" alt="trpc-otel: OpenTelemetry tracing for tRPC v11. One span per procedure, streams covered end to end, every call in a batch on its own trace." width="100%">
+</p>
 
 [![CI](https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml/badge.svg)](https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml)
 ![tRPC v11](https://img.shields.io/badge/tRPC-v11-398CCB)
@@ -31,7 +31,7 @@ Requires `@trpc/server` 11.10 or later and Node.js 22.12 or later. Also runs on 
 ## How it fits
 
 <p align="center">
-  <img src="docs/images/architecture.svg" alt="Caller (otelLink and traceHeaders, optional) to tRPC server (otelMiddleware and otelContext) to the OpenTelemetry API to your SDK to your backend. trpc-otel is the caller and server part." width="100%">
+  <img src="docs/images/architecture.svg" alt="Caller (otelLink and traceHeaders, optional), tRPC server (otelMiddleware and otelContext), OpenTelemetry API, your SDK, backend. Only the caller and server parts are trpc-otel." width="100%">
 </p>
 
 - **`otelMiddleware()`** is the core: one SERVER span per procedure call, named after its path.
@@ -52,16 +52,18 @@ When a procedure returns an async generator, tRPC's `next()` returns before the 
 ### Every call in a batch keeps its own trace
 
 <p align="center">
-  <img src="docs/images/batch.svg" alt="Three callers in three traces; httpBatchLink sends their calls as one HTTP request whose trpc-traceparent header carries one entry per call; each server span picks its entry by batchIndex and rejoins its caller's trace." width="100%">
+  <img src="docs/images/batch.svg" alt="Three callers in three traces send calls through one HTTP request; trpc-traceparent carries one entry per call, and each call comes out on the server in its own trace." width="100%">
 </p>
 
 `httpBatchLink` merges calls from different callers into one HTTP request, but the standard `traceparent` header can only describe one of them. `traceHeaders` adds a `trpc-traceparent` header with one entry per call, and the middleware picks the entry at its `batchIndex`. Needs [`otelContext`](#3-pass-the-request-in-otelcontext) on the server and [the client entry](#4-optional-the-client-side) on the caller.
 
 ### Errors that match your alerts
 
-<p align="center">
-  <img src="docs/images/errors.svg" alt="Every failed call records rpc.status_code. Server errors (HTTP 5xx codes and TIMEOUT) also get the ERROR status, error.type and an exception event; caller errors such as NOT_FOUND or UNAUTHORIZED only record the code." width="100%">
-</p>
+|                                               | Server errors                                                                                                  | Caller errors                                                                    |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Codes                                         | `INTERNAL_SERVER_ERROR`, `NOT_IMPLEMENTED`, `BAD_GATEWAY`, `SERVICE_UNAVAILABLE`, `GATEWAY_TIMEOUT`, `TIMEOUT` | `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT` and the rest |
+| `rpc.status_code`                             | yes                                                                                                            | yes                                                                              |
+| `ERROR` status, `error.type`, exception event | yes                                                                                                            | no                                                                               |
 
 A user asking for something that does not exist is not your outage. Only server errors mark the span as failed, so error rates and alerts stay meaningful. Change the rule with the [`isError`](#reference) option. On the client side every failure counts as an error.
 

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480" viewBox="0 0 1280 480" role="img" aria-labelledby="t d">
+<title id="t">trpc-otel</title>
+<desc id="d">OpenTelemetry tracing for tRPC v11. An isometric trace waterfall: a streamed procedure span covers its three chunk spans.</desc>
+<defs>
+  <filter id="bloom" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+  <radialGradient id="floor"><stop offset="0" stop-color="#3B6FD8" stop-opacity="0.2"/><stop offset="0.6" stop-color="#5B3FD8" stop-opacity="0.07"/><stop offset="1" stop-color="#5B3FD8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="floorDim"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.035"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  <radialGradient id="topLight" cx="0.25" cy="0" r="0.6"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.05"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  <radialGradient id="fg0" cx="0.68" cy="0.55" r="0.42"><stop offset="0" stop-color="#FFF"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></radialGradient><mask id="fade"><rect width="1280" height="480" fill="url(#fg0)"/></mask>
+</defs>
+<rect width="1280" height="480" rx="14" fill="#08090A"/>
+<rect width="1280" height="480" rx="14" fill="url(#topLight)"/>
+<rect x="0.5" y="0.5" width="1279" height="479" rx="13.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
+<text x="64" y="72" font-size="12" fill="#5C5C63" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="1.5">FIG 0.1</text>
+<text x="62" y="214" font-size="68" font-weight="600" letter-spacing="-2" fill="#F7F8F8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">trpc-otel</text>
+<text x="64" y="262" font-size="24" fill="#8A8F98" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">OpenTelemetry tracing for tRPC v11</text>
+<text x="64" y="318" font-size="16" fill="#62666D" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">One span per procedure. Streams covered end to end.</text>
+<text x="64" y="342" font-size="16" fill="#62666D" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Every call in a batch on its own trace.</text>
+<g stroke="#FFFFFF" stroke-opacity="0.065" mask="url(#fade)"><line x1="880.0" y1="40.0" x2="490.3" y2="265.0"/><line x1="911.2" y1="58.0" x2="521.5" y2="283.0"/><line x1="942.4" y1="76.0" x2="552.6" y2="301.0"/><line x1="973.5" y1="94.0" x2="583.8" y2="319.0"/><line x1="1004.7" y1="112.0" x2="615.0" y2="337.0"/><line x1="1035.9" y1="130.0" x2="646.2" y2="355.0"/><line x1="1067.1" y1="148.0" x2="677.4" y2="373.0"/><line x1="1098.2" y1="166.0" x2="708.5" y2="391.0"/><line x1="1129.4" y1="184.0" x2="739.7" y2="409.0"/><line x1="1160.6" y1="202.0" x2="770.9" y2="427.0"/><line x1="1191.8" y1="220.0" x2="802.1" y2="445.0"/><line x1="1222.9" y1="238.0" x2="833.2" y2="463.0"/><line x1="1254.1" y1="256.0" x2="864.4" y2="481.0"/><line x1="1285.3" y1="274.0" x2="895.6" y2="499.0"/><line x1="880.0" y1="40.0" x2="1300.9" y2="283.0"/><line x1="848.8" y1="58.0" x2="1269.7" y2="301.0"/><line x1="817.6" y1="76.0" x2="1238.5" y2="319.0"/><line x1="786.5" y1="94.0" x2="1207.4" y2="337.0"/><line x1="755.3" y1="112.0" x2="1176.2" y2="355.0"/><line x1="724.1" y1="130.0" x2="1145.0" y2="373.0"/><line x1="692.9" y1="148.0" x2="1113.8" y2="391.0"/><line x1="661.8" y1="166.0" x2="1082.6" y2="409.0"/><line x1="630.6" y1="184.0" x2="1051.5" y2="427.0"/><line x1="599.4" y1="202.0" x2="1020.3" y2="445.0"/><line x1="568.2" y1="220.0" x2="989.1" y2="463.0"/><line x1="537.1" y1="238.0" x2="957.9" y2="481.0"/><line x1="505.9" y1="256.0" x2="926.8" y2="499.0"/></g>
+<ellipse cx="887.8" cy="269.5" rx="300" ry="150" fill="url(#floor)"/>
+<line x1="725.7" y1="186.7" x2="831.7" y2="247.9" stroke="#E6E6E6" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round"/>
+<line x1="663.3" y1="222.7" x2="866.0" y2="339.7" stroke="#E6E6E6" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round"/>
+<polygon points="845.7,131.8 1126.3,293.8 1126.3,284.8 845.7,122.8" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="1160.6,274.0 1126.3,293.8 1126.3,284.8 1160.6,265.0" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="880.0,103.0 1160.6,265.0 1126.3,284.8 845.7,122.8" fill="#4C9FE0" fill-opacity="0.16" stroke="#4C9FE0" stroke-width="3" filter="url(#bloom)" opacity="0.9"/>
+<polygon points="880.0,103.0 1160.6,265.0 1126.3,284.8 845.7,122.8" fill="#4C9FE0" fill-opacity="0.09" stroke="#4C9FE0" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="783.4,167.8 870.6,218.2 870.6,209.2 783.4,158.8" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="904.9,198.4 870.6,218.2 870.6,209.2 904.9,189.4" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="817.6,139.0 904.9,189.4 870.6,209.2 783.4,158.8" fill="#9F7AEA" fill-opacity="0.16" stroke="#9F7AEA" stroke-width="3" filter="url(#bloom)" opacity="0.9"/>
+<polygon points="817.6,139.0 904.9,189.4 870.6,209.2 783.4,158.8" fill="#9F7AEA" fill-opacity="0.09" stroke="#9F7AEA" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="817.6,259.6 904.9,310.0 904.9,301.0 817.6,250.6" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="939.2,290.2 904.9,310.0 904.9,301.0 939.2,281.2" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="851.9,230.8 939.2,281.2 904.9,301.0 817.6,250.6" fill="#9F7AEA" fill-opacity="0.16" stroke="#9F7AEA" stroke-width="3" filter="url(#bloom)" opacity="0.9"/>
+<polygon points="851.9,230.8 939.2,281.2 904.9,301.0 817.6,250.6" fill="#9F7AEA" fill-opacity="0.09" stroke="#9F7AEA" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="851.9,351.4 939.2,401.8 939.2,392.8 851.9,342.4" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="973.5,382.0 939.2,401.8 939.2,392.8 973.5,373.0" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="886.2,322.6 973.5,373.0 939.2,392.8 851.9,342.4" fill="#9F7AEA" fill-opacity="0.16" stroke="#9F7AEA" stroke-width="3" filter="url(#bloom)" opacity="0.9"/>
+<polygon points="886.2,322.6 973.5,373.0 939.2,392.8 851.9,342.4" fill="#9F7AEA" fill-opacity="0.09" stroke="#9F7AEA" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="837.9" y="118.7" font-size="13" fill="#E4E4E7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chat</text>
+<text x="775.6" y="154.7" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 1</text>
+<text x="713.2" y="190.7" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 2</text>
+<text x="650.8" y="226.7" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 3</text>
+<line x1="894.0" y1="103.9" x2="903.4" y2="98.5" stroke="#E6E6E6" stroke-opacity="0.35" stroke-width="1" stroke-linecap="round"/>
+<text x="912.5" y="92.7" font-size="12" fill="#6B6B73" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start">0</text>
+<line x1="987.6" y1="157.9" x2="996.9" y2="152.5" stroke="#E6E6E6" stroke-opacity="0.35" stroke-width="1" stroke-linecap="round"/>
+<text x="1006.0" y="146.7" font-size="12" fill="#6B6B73" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start">100</text>
+<line x1="1081.1" y1="211.9" x2="1090.4" y2="206.5" stroke="#E6E6E6" stroke-opacity="0.35" stroke-width="1" stroke-linecap="round"/>
+<text x="1099.6" y="200.7" font-size="12" fill="#6B6B73" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start">200</text>
+<line x1="1174.6" y1="265.9" x2="1184.0" y2="260.5" stroke="#E6E6E6" stroke-opacity="0.35" stroke-width="1" stroke-linecap="round"/>
+<text x="1193.1" y="254.7" font-size="12" fill="#6B6B73" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start">300 ms</text>
+
+</svg>
