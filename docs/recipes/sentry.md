@@ -1,68 +1,119 @@
 # Sending trpc-otel traces to Sentry
 
-Sentry accepts OpenTelemetry traces directly over OTLP/HTTP, with no Collector. This recipe points your OpenTelemetry SDK at that endpoint and shows where to find the answers trpc-otel's spans give you.
+By the end you will have every tRPC procedure call as a span in Sentry, and a query for each of these questions:
 
-Checked on 2026-12-01 against sentry.io (OTLP trace ingestion was in open beta) with `@opentelemetry/sdk-node` 0.301.2 and `@opentelemetry/api` 1.10.0.
+1. Which procedure is slowest?
+2. Which procedure fails most, and with which error?
+3. Where does a slow request spend its time?
+4. Are streams being cut off?
+5. Which trace is behind the error a user reported?
 
-## 1. Get the endpoint and key
+Tested on 2026-12-01 with sentry.io (OTLP ingestion in open beta), `@opentelemetry/sdk-node` 0.301.2 and `@opentelemetry/api` 1.10.0. The demo in [`examples/backends`](../../examples/backends) sends data that exercises all five.
 
-Create a project (any platform, for example Node.js), then open **Project Settings → Client Keys (DSN)**. The OpenTelemetry (OTLP) section shows:
+## Before you start
 
-- the traces endpoint: `https://o<org-id>.ingest.<region>.sentry.io/api/<project-id>/integration/otlp/v1/traces`
-- the public key, used in the `x-sentry-auth` header
+trpc-otel is set up as in the [README](../../README.md#setup): `otelMiddleware()` on your base procedure, `otelContext()` in `createContext`, and `withTraceId()` as the error formatter for question 5.
 
-## 2. Point the exporter at Sentry
+## 1. Create a project and copy two values
 
-With the standard OTLP exporter (`@opentelemetry/exporter-trace-otlp-http`), set these environment variables for every process that sends spans:
+1. In Sentry, create a project. Pick **Node.js** as the platform.
+2. Open **Settings → Projects → (your project) → Client Keys (DSN)**.
+3. In the **OpenTelemetry (OTLP)** section, copy:
+   - the **traces endpoint**, which looks like `https://o<org-id>.ingest.us.sentry.io/api/<project-id>/integration/otlp/v1/traces`
+   - the **public key**
+
+## 2. Install the OpenTelemetry SDK
 
 ```bash
-OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="https://o<org-id>.ingest.us.sentry.io/api/<project-id>/integration/otlp/v1/traces"
-OTEL_EXPORTER_OTLP_TRACES_HEADERS="x-sentry-auth=sentry sentry_key=<public-key>"
-OTEL_SERVICE_NAME="my-api"
-
-# NodeSDK also starts metric and log exporters by default. Sentry's OTLP endpoint takes traces
-# and logs only, so turn off what you do not send.
-OTEL_METRICS_EXPORTER="none"
-OTEL_LOGS_EXPORTER="none"
+npm install @opentelemetry/sdk-node @opentelemetry/exporter-trace-otlp-http \
+  @opentelemetry/instrumentation-http @opentelemetry/instrumentation
 ```
 
-Or pass them in code:
+## 3. Add `instrumentation.ts`
+
+Copy this file next to your server entry. It is the same file the demo uses.
 
 ```ts
-new OTLPTraceExporter({
-  url: 'https://o<org-id>.ingest.us.sentry.io/api/<project-id>/integration/otlp/v1/traces',
-  headers: { 'x-sentry-auth': 'sentry sentry_key=<public-key>' },
+// OpenTelemetry setup for a Node.js service. Load it before the app:
+//   node --env-file=.env --import ./instrumentation.ts server.ts
+// The exporter reads its endpoint and headers from OTEL_EXPORTER_OTLP_TRACES_ENDPOINT and
+// OTEL_EXPORTER_OTLP_TRACES_HEADERS, so the same file works for Sentry, PostHog or any OTLP backend.
+import { register } from 'node:module';
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
+import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
+import { NodeSDK } from '@opentelemetry/sdk-node';
+
+// Lets HTTP instrumentation patch ES modules loaded after this file.
+register('@opentelemetry/instrumentation/hook.mjs', import.meta.url);
+
+export const sdk = new NodeSDK({
+  traceExporter: new OTLPTraceExporter(),
+  instrumentations: [new HttpInstrumentation()],
 });
+sdk.start();
+
+// Send buffered spans before the process exits.
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    void sdk.shutdown().finally(() => process.exit(0));
+  });
+}
 ```
 
-On Cloudflare Workers, give `@microlabs/otel-cf-workers` the same values: `exporter: { url, headers: { 'x-sentry-auth': '…' } }`.
+## 4. Set the environment
 
-> [!WARNING]
-> Sentry's own SDK has a `trpcMiddleware`. Use it or trpc-otel, not both, or every call produces two spans. Sentry also does not support mixing its SDK's tracing with OTLP tracing in one service.
+Put these in `.env`, with the two values from step 1:
 
-## 3. Answer the five questions
+```bash
+OTEL_SERVICE_NAME=my-api
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://o<org-id>.ingest.us.sentry.io/api/<project-id>/integration/otlp/v1/traces
+OTEL_EXPORTER_OTLP_TRACES_HEADERS=x-sentry-auth=sentry sentry_key=<public-key>
+OTEL_METRICS_EXPORTER=none
+OTEL_LOGS_EXPORTER=none
+```
 
-All of these are in **Explore → Traces**. Each query below was run against real trpc-otel spans.
+The last two lines matter: `NodeSDK` also starts metric and log exporters by default, and without them it keeps logging export failures.
 
-| Question                                   | Where          | Query                                                                                                                                                                              |
-| ------------------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Which procedure is slowest?                | Aggregate mode | `rpc.system.name:trpc span.kind:server`, group by `span.name`, show `avg(span.duration)` and `p95(span.duration)`                                                                  |
-| Which procedure fails most, and with what? | Aggregate mode | same filter, group by `span.name`, `rpc.status_code`, `error.type`, `span.status`                                                                                                  |
-| Where is a slow request spending its time? | Trace view     | open a slow `search.products`-style span; its child spans (database, HTTP calls) show where the time went                                                                          |
-| Are streams being cut off?                 | Aggregate mode | `span.name:<your streaming procedure> span.kind:server`, group by `trpc.stream.outcome`, show `avg(tags[trpc.stream.chunks,number])`                                               |
-| Which trace is behind this user's error?   | Trace view     | open `https://<org>.sentry.io/explore/traces/trace/<traceId>` with the `traceId` from [`withTraceId`](../../README.md#5-optional-trace-ids-in-errors), or search `trace:<traceId>` |
+## 5. Start the server with it
 
-What the checks returned for a demo service with deliberate failures:
+```bash
+node --env-file=.env --import ./instrumentation.ts server.ts
+```
 
-- `checkout.create`: 4 × `INTERNAL_SERVER_ERROR` and 3 × `TIMEOUT`, all with `span.status: error`. `user.byId`: 6 × `NOT_FOUND`, recorded with `span.status: ok`, so they stay out of failure rates.
-- `ai.chat`: 16 streams `completed` (5 chunks on average) and 8 `cancelled` (2 chunks), matching the clients that stopped reading.
-- The trace of a failed checkout showed caller page load → client span → `POST` → `checkout.create` → `http.payments.charge` and `db.orders.insert`.
+Call a few procedures. Spans show up in **Explore → Traces** within about a minute.
 
-## Things to know
+## 6. Answer the five questions
 
-- **Span events are dropped** at ingestion, so exception events never arrive. trpc-otel also puts the error message in the span status, which Sentry keeps.
-- **Span links** (how each call in an HTTP batch points to its caller) show in the trace view but cannot be searched or filtered.
-- **Array attributes** such as `trpc.input.keys` are stored and shown, but cannot be searched.
-- **Numeric attributes** need the typed form in aggregates: `tags[trpc.stream.chunks,number]`, `tags[trpc.stream.first_chunk_ms,number]`.
-- **The trace summary's "Errors" count** counts Sentry error events, not failed spans. Filter by `span.status:error` to find failed calls.
-- New spans take up to a minute to become searchable.
+Each link opens **Explore → Traces** with the query filled in. Replace `<org>` with your organization slug.
+
+**1. Which procedure is slowest?** Server spans grouped by procedure, sorted by average duration.
+
+- Query: `rpc.system.name:trpc span.kind:server`, group by `span.name`, show `count()`, `avg(span.duration)`, `p95(span.duration)`
+- [Open in Sentry](https://<org>.sentry.io/explore/traces/?query=rpc.system.name%3Atrpc%20span.kind%3Aserver&aggregateField=%7B%22groupBy%22%3A%22span.name%22%7D&aggregateField=%7B%22yAxes%22%3A%5B%22count%28%29%22%2C%22avg%28span.duration%29%22%2C%22p95%28span.duration%29%22%5D%7D&mode=aggregate&aggregateSort=-avg%28span.duration%29&statsPeriod=24h)
+
+**2. Which procedure fails most, and with which error?** Failed calls grouped by procedure and tRPC error code. Rows with `span.status` `error` are server errors (5xx codes and `TIMEOUT`); rows with `ok`, such as `NOT_FOUND`, are caller errors that trpc-otel records without marking the span failed.
+
+- Query: `rpc.system.name:trpc span.kind:server has:rpc.status_code`, group by `span.name`, `rpc.status_code`, `span.status`, show `count()`
+- [Open in Sentry](https://<org>.sentry.io/explore/traces/?query=rpc.system.name%3Atrpc%20span.kind%3Aserver%20has%3Arpc.status_code&aggregateField=%7B%22groupBy%22%3A%22span.name%22%7D&aggregateField=%7B%22groupBy%22%3A%22rpc.status_code%22%7D&aggregateField=%7B%22groupBy%22%3A%22span.status%22%7D&aggregateField=%7B%22yAxes%22%3A%5B%22count%28%29%22%5D%7D&mode=aggregate&aggregateSort=-count%28%29&statsPeriod=24h)
+
+**3. Where does a slow request spend its time?** In the results of question 1, switch to the span samples, sort by duration, and open the slowest span. The trace view shows its child spans (database queries, outgoing HTTP calls) with their durations.
+
+**4. Are streams being cut off?** Streamed procedures grouped by how the stream ended (`completed`, `cancelled`, `error`), with the average number of chunks sent.
+
+- Query: `rpc.system.name:trpc span.kind:server has:trpc.stream.outcome`, group by `span.name`, `trpc.stream.outcome`, show `count()`, `avg(tags[trpc.stream.chunks,number])`
+- [Open in Sentry](https://<org>.sentry.io/explore/traces/?query=rpc.system.name%3Atrpc%20span.kind%3Aserver%20has%3Atrpc.stream.outcome&aggregateField=%7B%22groupBy%22%3A%22span.name%22%7D&aggregateField=%7B%22groupBy%22%3A%22trpc.stream.outcome%22%7D&aggregateField=%7B%22yAxes%22%3A%5B%22count%28%29%22%2C%22avg%28tags%5Btrpc.stream.chunks%2Cnumber%5D%29%22%5D%7D&mode=aggregate&aggregateSort=-count%28%29&statsPeriod=24h)
+
+**5. Which trace is behind the error a user reported?** Take the `traceId` from the error the user saw (`error.data.traceId`) and open:
+
+```
+https://<org>.sentry.io/explore/traces/trace/<traceId>
+```
+
+## Limitations
+
+- Span events are dropped at ingestion, so exception events never arrive. trpc-otel also writes the error message into the span status, which Sentry keeps.
+- Span links, which tie each call in an HTTP batch to its caller, appear in the trace view but cannot be searched.
+- Array attributes such as `trpc.input.keys` are stored but cannot be searched.
+- Numeric attributes need the typed form in queries, for example `tags[trpc.stream.chunks,number]`.
+- The **Errors** count in a trace summary counts Sentry error events, not failed spans. Use `span.status:error` to find failed calls.
+- Do not also enable Sentry's own `trpcMiddleware` or its SDK's tracing in the same service: every call would produce two spans.
