@@ -33,5 +33,5 @@ jobs:
       - run: pnpm build
       - name: Test (tRPC 11.10.0, the minimum supported version)
         run: |
-          pnpm add -D @trpc/server@11.10.0 @trpc/client@11.10.0
+          pnpm add -w -D @trpc/server@11.10.0 @trpc/client@11.10.0
           pnpm test
