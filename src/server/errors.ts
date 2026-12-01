@@ -1,6 +1,7 @@
 import { diag, SpanStatusCode, type Span } from '@opentelemetry/api';
 import type { TRPC_ERROR_CODE_KEY, TRPCError } from '@trpc/server';
 import { ATTR_ERROR_TYPE, ATTR_RPC_STATUS_CODE } from '../shared/attributes';
+import { rememberTraceId } from './trace-id';
 
 /** Codes that map to an HTTP 5xx status, plus TIMEOUT. */
 const SERVER_ERROR_CODES: ReadonlySet<TRPC_ERROR_CODE_KEY> = new Set<TRPC_ERROR_CODE_KEY>([
@@ -41,9 +42,11 @@ function decide(error: TRPCError, isError: IsError): boolean {
 /**
  * Applies the error rule to a span. `rpc.status_code` is always written. `error.type`,
  * the exception event and the ERROR status are written together, and only when the error
- * counts as a server error. Anything that is not a TRPCError always counts.
+ * counts as a server error. Anything that is not a TRPCError always counts. The span's
+ * trace id is remembered for `withTraceId` whether or not the error counts.
  */
 export function recordError(span: Span, error: unknown, isError: IsError): void {
+  rememberTraceId(error, span);
   const trpcError = isTRPCError(error) ? error : undefined;
   const code: TRPC_ERROR_CODE_KEY = trpcError?.code ?? UNKNOWN_ERROR_CODE;
   span.setAttribute(ATTR_RPC_STATUS_CODE, code);

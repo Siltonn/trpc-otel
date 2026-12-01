@@ -28,6 +28,8 @@ jobs:
       - run: pnpm typecheck
       - name: Test (tRPC from lockfile)
         run: pnpm test
+      - name: Test on the Cloudflare Workers local runtime
+        run: pnpm test:workers
       - run: pnpm build
       - name: Test (tRPC 11.10.0, the minimum supported version)
         run: |

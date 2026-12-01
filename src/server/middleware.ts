@@ -3,6 +3,7 @@ import {
   diag,
   SpanKind,
   trace,
+  type Attributes,
   type Context,
   type Span,
   type Tracer,
@@ -17,12 +18,23 @@ import {
 } from '../shared/attributes';
 import { readOtelContext, type OtelContextOptions, type WaitUntil } from './context';
 import { defaultIsError, recordError, type IsError } from './errors';
+import { captureInput, type InputCapture } from './input';
 import { resolveParent, type RemoteContextMode, type ResolvedParent } from './remote';
 import { isAsyncIterable, traceStream } from '../shared/stream';
 
 const TRACER_NAME = 'trpc-otel';
 
-export interface OtelMiddlewareOptions {
+/** What the `attributes` callback receives. */
+export interface AttributesInfo<TContext = unknown, TMeta = unknown> {
+  path: string;
+  type: TRPCProcedureType;
+  /** The procedure's meta, from `.meta()`. */
+  meta: TMeta | undefined;
+  /** The context from `createContext`; middlewares after this one have not run yet. */
+  ctx: TContext;
+}
+
+export interface OtelMiddlewareOptions<TContext = unknown, TMeta = unknown> {
   /**
    * How to treat trace context sent by the client (`traceparent` / `trpc-traceparent`).
    * - `parent` (default): continue the client's trace.
@@ -40,6 +52,19 @@ export interface OtelMiddlewareOptions {
    * plus TIMEOUT, count. `rpc.status_code` is written either way.
    */
   isError?: IsError;
+  /**
+   * Extra span attributes derived from the path, type, meta or context, such as a feature
+   * area taken from meta. For values only known later, like the user id from an auth
+   * middleware, call `trace.getActiveSpan()?.setAttribute()` there instead. If the callback
+   * throws, the request is unaffected.
+   */
+  attributes?: (info: AttributesInfo<TContext, TMeta>) => Attributes;
+  /**
+   * Records the procedure input on the span. Off by default, since input often holds
+   * personal data. `'keys'` records only top-level field names; a function chooses what to
+   * record, cut at 2 KB.
+   */
+  input?: InputCapture;
   /** Defaults to the globally registered provider. */
   tracerProvider?: TracerProvider;
 }
@@ -56,6 +81,8 @@ export interface OtelMiddlewareArgs<TResult> {
   ctx?: unknown;
   /** Position of this call in a batch request; tRPC passes it from 11.10.0. */
   batchIndex?: number;
+  meta?: unknown;
+  getRawInput?: () => Promise<unknown>;
   signal?: AbortSignal | undefined;
   next: () => Promise<TResult>;
 }
@@ -76,7 +103,9 @@ interface MiddlewareResultLike {
  * Creates a tRPC middleware that wraps each procedure call in a SERVER span. Use it as the
  * first middleware on your base procedure: `t.procedure.use(otelMiddleware())`.
  */
-export function otelMiddleware(options: OtelMiddlewareOptions = {}): OtelMiddleware {
+export function otelMiddleware<TContext = unknown, TMeta = unknown>(
+  options: OtelMiddlewareOptions<TContext, TMeta> = {},
+): OtelMiddleware {
   const isError = options.isError ?? defaultIsError;
   const remoteContext = options.remoteContext ?? 'parent';
   let tracer: Tracer | undefined;
@@ -115,6 +144,11 @@ export function otelMiddleware(options: OtelMiddlewareOptions = {}): OtelMiddlew
     }
     const spanContext = trace.setSpan(parent, span);
 
+    if (span.isRecording()) {
+      if (options.attributes) addUserAttributes(span, options.attributes, opts);
+      if (options.input) await captureInput(span, options.input, opts.getRawInput);
+    }
+
     let result: TResult;
     try {
       result = await context.with(spanContext, opts.next);
@@ -148,6 +182,24 @@ export function otelMiddleware(options: OtelMiddlewareOptions = {}): OtelMiddlew
     }
     return result;
   };
+}
+
+function addUserAttributes<TContext, TMeta>(
+  span: Span,
+  callback: (info: AttributesInfo<TContext, TMeta>) => Attributes,
+  opts: OtelMiddlewareArgs<unknown>,
+): void {
+  try {
+    const attributes = callback({
+      path: opts.path,
+      type: opts.type,
+      meta: opts.meta as TMeta | undefined,
+      ctx: opts.ctx as TContext,
+    });
+    if (attributes) span.setAttributes(attributes);
+  } catch (ownError) {
+    diag.warn('trpc-otel: the attributes callback threw', ownError);
+  }
 }
 
 function safeResolveParent(

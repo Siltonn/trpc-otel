@@ -17,6 +17,7 @@ import {
   otelMiddleware,
   type OtelMiddlewareOptions,
   type WaitUntil,
+  withTraceId,
 } from '../../src/server';
 import { inSpan, sleep, testTracer } from './otel';
 
@@ -25,8 +26,12 @@ export const CHUNK_MS = 60;
 
 const downstream = (name: string): Promise<void> => inSpan(name, () => sleep(CHUNK_MS));
 
-export function createRouter(options?: OtelMiddlewareOptions) {
-  const t = initTRPC.create();
+export interface TestMeta {
+  feature?: string;
+}
+
+export function createRouter(options?: OtelMiddlewareOptions<object, TestMeta>) {
+  const t = initTRPC.meta<TestMeta>().create({ errorFormatter: withTraceId() });
   const procedure = t.procedure.use(otelMiddleware(options));
 
   return t.router({
@@ -37,6 +42,10 @@ export function createRouter(options?: OtelMiddlewareOptions) {
       .query(({ input }) => {
         throw new TRPCError({ code: input, message: `failed with ${input}` });
       }),
+    search: procedure
+      .meta({ feature: 'search' })
+      .input((v) => v as { query: string; limit: number })
+      .query(({ input }) => [`${input.query} result`]),
     crash: procedure.query(() => {
       throw new Error('plain error');
     }),
