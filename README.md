@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.svg" alt="trpc-otel: OpenTelemetry tracing for tRPC v11. One span per procedure, streams covered end to end, every call in a batch on its own trace." width="100%">
+  <img src="docs/images/fig-hero.svg" alt="trpc-otel: OpenTelemetry tracing for tRPC v11. One span per procedure, streams covered end to end, every call in a batch on its own trace." width="100%">
 </p>
 
 [![CI](https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml/badge.svg)](https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml)
@@ -31,7 +31,7 @@ Requires `@trpc/server` 11.10 or later and Node.js 22.12 or later. Also runs on 
 ## How it fits
 
 <p align="center">
-  <img src="docs/images/architecture.svg" alt="Caller (otelLink and traceHeaders, optional), tRPC server (otelMiddleware and otelContext), OpenTelemetry API, your SDK, backend. Only the caller and server parts are trpc-otel." width="100%">
+  <img src="docs/images/fig-architecture.svg" alt="Caller (otelLink and traceHeaders, optional), tRPC server (otelMiddleware and otelContext), OpenTelemetry API, your SDK, backend. Only the caller and server parts are trpc-otel." width="100%">
 </p>
 
 - **`otelMiddleware()`** is the core: one SERVER span per procedure call, named after its path.
@@ -44,7 +44,7 @@ Requires `@trpc/server` 11.10 or later and Node.js 22.12 or later. Also runs on 
 ### Streams are traced end to end
 
 <p align="center">
-  <img src="docs/images/streaming.svg" alt="A typical middleware ends a streamed procedure's span when next() returns, leaving its chunk spans without a parent. trpc-otel keeps the span open for the whole stream, with the chunk spans as children." width="100%">
+  <img src="docs/images/fig-streaming.svg" alt="A typical middleware ends a streamed procedure's span when next() returns, leaving its chunk spans without a parent. trpc-otel keeps the span open for the whole stream, with the chunk spans as children." width="100%">
 </p>
 
 When a procedure returns an async generator, tRPC's `next()` returns before the first chunk is produced. A middleware that ends its span there records 5 ms for a 300 ms stream, never sees errors thrown mid-stream, and leaves the spans created inside the generator without a parent. trpc-otel keeps the span open until the stream completes, fails or the client disconnects. It records how the stream ended and how many chunks it sent.
@@ -52,7 +52,7 @@ When a procedure returns an async generator, tRPC's `next()` returns before the 
 ### Every call in a batch keeps its own trace
 
 <p align="center">
-  <img src="docs/images/batch.svg" alt="Three callers in three traces send calls through one HTTP request; trpc-traceparent carries one entry per call, and each call comes out on the server in its own trace." width="100%">
+  <img src="docs/images/fig-batch.svg" alt="Three callers in three traces send calls through one HTTP request; trpc-traceparent carries one entry per call, and each call comes out on the server in its own trace." width="100%">
 </p>
 
 `httpBatchLink` merges calls from different callers into one HTTP request, but the standard `traceparent` header can only describe one of them. `traceHeaders` adds a `trpc-traceparent` header with one entry per call, and the middleware picks the entry at its `batchIndex`. Needs [`otelContext`](#3-pass-the-request-in-otelcontext) on the server and [the client entry](#4-optional-the-client-side) on the caller.
