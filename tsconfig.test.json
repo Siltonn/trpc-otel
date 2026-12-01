@@ -6,7 +6,11 @@
     "declaration": false,
     "exactOptionalPropertyTypes": false,
     "lib": ["ES2023", "DOM"],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "trpc-otel/server": ["./src/server/index.ts"],
+      "trpc-otel/client": ["./src/client/index.ts"]
+    }
   },
   "include": ["src", "test", "bench", "scripts", "*.config.ts"]
 }
