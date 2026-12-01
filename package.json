@@ -1,6 +1,6 @@
 {
   "name": "trpc-otel",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "OpenTelemetry tracing for tRPC v11: one span per procedure, streaming-aware, with client-to-server propagation inside batches.",
   "keywords": [
     "apm",
@@ -43,6 +43,7 @@
   },
   "scripts": {
     "build": "tsdown && publint --strict --pack npm && attw --pack . --profile esm-only",
+    "prepublishOnly": "pnpm build",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "lint": "oxlint",
     "format": "oxfmt",
