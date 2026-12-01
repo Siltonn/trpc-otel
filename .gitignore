@@ -7,3 +7,7 @@ coverage/
 .DS_Store
 .next/
 next-env.d.ts
+
+# Local credentials for the backend recipe checks. Never commit.
+.env.recipes
+examples/backends/.env
