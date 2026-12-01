@@ -1,0 +1,25 @@
+{
+  "name": "trpc-otel-example-express",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import ./instrumentation.ts server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.301.2",
+    "@opentelemetry/instrumentation": "0.301.2",
+    "@opentelemetry/instrumentation-express": "0.73.0",
+    "@opentelemetry/instrumentation-http": "0.301.2",
+    "@opentelemetry/sdk-node": "0.301.2",
+    "@trpc/server": "11.32.2",
+    "express": "5.3.0",
+    "trpc-otel": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2"
+  }
+}

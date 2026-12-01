@@ -5,3 +5,5 @@ coverage/
 *.log
 *.tgz
 .DS_Store
+.next/
+next-env.d.ts
