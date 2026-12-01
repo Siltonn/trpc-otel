@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="460" viewBox="0 0 960 460" role="img" aria-labelledby="t d">
+<title id="t">Tracing a streamed procedure</title>
+<desc id="d">A typical middleware ends the span of a streamed procedure when next() returns; its chunk spans have no parent. trpc-otel keeps the span open for the whole stream, with the chunks as children.</desc>
+<defs>
+  <filter id="bloom" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+  <radialGradient id="floor"><stop offset="0" stop-color="#3B6FD8" stop-opacity="0.2"/><stop offset="0.6" stop-color="#5B3FD8" stop-opacity="0.07"/><stop offset="1" stop-color="#5B3FD8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="floorDim"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.035"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  <radialGradient id="topLight" cx="0.25" cy="0" r="0.6"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.05"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  <radialGradient id="fg0" cx="0.3" cy="0.55" r="0.32"><stop offset="0" stop-color="#FFF"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></radialGradient><mask id="fadeL"><rect width="960" height="460" fill="url(#fg0)"/></mask><radialGradient id="fg1" cx="0.78" cy="0.55" r="0.32"><stop offset="0" stop-color="#FFF"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></radialGradient><mask id="fadeR"><rect width="960" height="460" fill="url(#fg1)"/></mask>
+</defs>
+<rect width="960" height="460" rx="14" fill="#08090A"/>
+<rect width="960" height="460" rx="14" fill="url(#topLight)"/>
+<rect x="0.5" y="0.5" width="959" height="459" rx="13.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
+<text x="32" y="40" font-size="11" fill="#5C5C63" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="1.5">FIG 0.3</text>
+<g stroke="#FFFFFF" stroke-opacity="0.065" mask="url(#fadeL)"><line x1="280.0" y1="127.6" x2="115.1" y2="222.8"/><line x1="299.4" y1="138.8" x2="134.5" y2="234.0"/><line x1="318.8" y1="150.0" x2="153.9" y2="245.2"/><line x1="338.2" y1="161.2" x2="173.3" y2="256.4"/><line x1="357.6" y1="172.4" x2="192.7" y2="267.6"/><line x1="377.0" y1="183.6" x2="212.1" y2="278.8"/><line x1="396.4" y1="194.8" x2="231.5" y2="290.0"/><line x1="415.8" y1="206.0" x2="250.9" y2="301.2"/><line x1="435.2" y1="217.2" x2="270.3" y2="312.4"/><line x1="454.6" y1="228.4" x2="289.7" y2="323.6"/><line x1="474.0" y1="239.6" x2="309.1" y2="334.8"/><line x1="493.4" y1="250.8" x2="328.5" y2="346.0"/><line x1="280.0" y1="127.6" x2="493.4" y2="250.8"/><line x1="260.6" y1="138.8" x2="474.0" y2="262.0"/><line x1="241.2" y1="150.0" x2="454.6" y2="273.2"/><line x1="221.8" y1="161.2" x2="435.2" y2="284.4"/><line x1="202.4" y1="172.4" x2="415.8" y2="295.6"/><line x1="183.0" y1="183.6" x2="396.4" y2="306.8"/><line x1="163.6" y1="194.8" x2="377.0" y2="318.0"/><line x1="144.2" y1="206.0" x2="357.6" y2="329.2"/><line x1="124.8" y1="217.2" x2="338.2" y2="340.4"/></g>
+<g stroke="#FFFFFF" stroke-opacity="0.065" mask="url(#fadeR)"><line x1="742.0" y1="127.6" x2="577.1" y2="222.8"/><line x1="761.4" y1="138.8" x2="596.5" y2="234.0"/><line x1="780.8" y1="150.0" x2="615.9" y2="245.2"/><line x1="800.2" y1="161.2" x2="635.3" y2="256.4"/><line x1="819.6" y1="172.4" x2="654.7" y2="267.6"/><line x1="839.0" y1="183.6" x2="674.1" y2="278.8"/><line x1="858.4" y1="194.8" x2="693.5" y2="290.0"/><line x1="877.8" y1="206.0" x2="712.9" y2="301.2"/><line x1="897.2" y1="217.2" x2="732.3" y2="312.4"/><line x1="916.6" y1="228.4" x2="751.7" y2="323.6"/><line x1="936.0" y1="239.6" x2="771.1" y2="334.8"/><line x1="955.4" y1="250.8" x2="790.5" y2="346.0"/><line x1="742.0" y1="127.6" x2="955.4" y2="250.8"/><line x1="722.6" y1="138.8" x2="936.0" y2="262.0"/><line x1="703.2" y1="150.0" x2="916.6" y2="273.2"/><line x1="683.8" y1="161.2" x2="897.2" y2="284.4"/><line x1="664.4" y1="172.4" x2="877.8" y2="295.6"/><line x1="645.0" y1="183.6" x2="858.4" y2="306.8"/><line x1="625.6" y1="194.8" x2="839.0" y2="318.0"/><line x1="606.2" y1="206.0" x2="819.6" y2="329.2"/><line x1="586.8" y1="217.2" x2="800.2" y2="340.4"/></g>
+<ellipse cx="756.5" cy="242.4" rx="190" ry="95" fill="url(#floor)"/>
+<line x1="184.0" y1="196.5" x2="249.9" y2="234.6" stroke="#E6E6E6" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round"/>
+<line x1="145.2" y1="218.9" x2="271.3" y2="291.7" stroke="#E6E6E6" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round"/>
+<polygon points="258.7,162.3 263.5,165.1 263.5,159.5 258.7,156.7" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.9" stroke-linejoin="round"/>
+<polygon points="284.8,152.8 263.5,165.1 263.5,159.5 284.8,147.2" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.9" stroke-linejoin="round"/>
+<polygon points="280.0,144.4 284.8,147.2 263.5,159.5 258.7,156.7" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.9" stroke-linejoin="round"/>
+<polygon points="219.9,184.7 274.2,216.1 274.2,210.5 219.9,179.1" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polygon points="295.5,203.8 274.2,216.1 274.2,210.5 295.5,198.2" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polygon points="241.2,166.8 295.5,198.2 274.2,210.5 219.9,179.1" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polygon points="241.2,241.8 295.5,273.2 295.5,267.6 241.2,236.2" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polygon points="316.9,260.9 295.5,273.2 295.5,267.6 316.9,255.3" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polygon points="262.5,223.9 316.9,255.3 295.5,267.6 241.2,236.2" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polygon points="262.5,299.0 316.9,330.3 316.9,324.7 262.5,293.4" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polygon points="338.2,318.0 316.9,330.3 316.9,324.7 338.2,312.4" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polygon points="283.9,281.0 338.2,312.4 316.9,324.7 262.5,293.4" fill="none" stroke="#E6E6E6" stroke-opacity="0.38" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="253.8" y="155.7" font-size="13" fill="#E4E4E7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chat</text>
+<text x="215.0" y="178.1" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 1</text>
+<text x="176.2" y="200.5" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 2</text>
+<text x="137.4" y="222.9" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 3</text>
+<line x1="646.0" y1="196.5" x2="711.9" y2="234.6" stroke="#E6E6E6" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round"/>
+<line x1="607.2" y1="218.9" x2="733.3" y2="291.7" stroke="#E6E6E6" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round"/>
+<polygon points="720.7,162.3 895.3,263.1 895.3,257.5 720.7,156.7" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="916.6,250.8 895.3,263.1 895.3,257.5 916.6,245.2" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="742.0,144.4 916.6,245.2 895.3,257.5 720.7,156.7" fill="#4C9FE0" fill-opacity="0.16" stroke="#4C9FE0" stroke-width="3" filter="url(#bloom)" opacity="0.9"/>
+<polygon points="742.0,144.4 916.6,245.2 895.3,257.5 720.7,156.7" fill="#4C9FE0" fill-opacity="0.09" stroke="#4C9FE0" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="681.9,184.7 736.2,216.1 736.2,210.5 681.9,179.1" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="757.5,203.8 736.2,216.1 736.2,210.5 757.5,198.2" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="703.2,166.8 757.5,198.2 736.2,210.5 681.9,179.1" fill="#9F7AEA" fill-opacity="0.16" stroke="#9F7AEA" stroke-width="3" filter="url(#bloom)" opacity="0.9"/>
+<polygon points="703.2,166.8 757.5,198.2 736.2,210.5 681.9,179.1" fill="#9F7AEA" fill-opacity="0.09" stroke="#9F7AEA" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="703.2,241.8 757.5,273.2 757.5,267.6 703.2,236.2" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="778.9,260.9 757.5,273.2 757.5,267.6 778.9,255.3" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="724.5,223.9 778.9,255.3 757.5,267.6 703.2,236.2" fill="#9F7AEA" fill-opacity="0.16" stroke="#9F7AEA" stroke-width="3" filter="url(#bloom)" opacity="0.9"/>
+<polygon points="724.5,223.9 778.9,255.3 757.5,267.6 703.2,236.2" fill="#9F7AEA" fill-opacity="0.09" stroke="#9F7AEA" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="724.5,299.0 778.9,330.3 778.9,324.7 724.5,293.4" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="800.2,318.0 778.9,330.3 778.9,324.7 800.2,312.4" fill="#0B0C0F" stroke="#E6E6E6" stroke-opacity="0.8" stroke-linejoin="round"/>
+<polygon points="745.9,281.0 800.2,312.4 778.9,324.7 724.5,293.4" fill="#9F7AEA" fill-opacity="0.16" stroke="#9F7AEA" stroke-width="3" filter="url(#bloom)" opacity="0.9"/>
+<polygon points="745.9,281.0 800.2,312.4 778.9,324.7 724.5,293.4" fill="#9F7AEA" fill-opacity="0.09" stroke="#9F7AEA" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="715.8" y="155.7" font-size="13" fill="#E4E4E7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chat</text>
+<text x="677.0" y="178.1" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 1</text>
+<text x="638.2" y="200.5" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 2</text>
+<text x="599.4" y="222.9" font-size="13" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end">chunk 3</text>
+<text x="80" y="80" font-size="15" fill="#D4D4D8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Typical middleware</text>
+<text x="80" y="102" font-size="13" fill="#6B6B73" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Span ends when next() returns. Chunks have no parent.</text>
+<text x="540" y="80" font-size="15" fill="#F4F4F5" font-weight="600" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">trpc-otel</text>
+<text x="540" y="102" font-size="13" fill="#8CC3F5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Span lasts as long as the stream. Chunks nest under it.</text>
+<line x1="480" y1="70" x2="480" y2="356" stroke="#FFFFFF" stroke-opacity="0.07"/>
+<text x="32" y="410" font-size="15" fill="#EDEDED" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Streams covered end to end</text><text x="32" y="434" font-size="14" fill="#8A8E95" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Outcome (completed, cancelled, error) and chunk count are recorded on the span.</text>
+</svg>
