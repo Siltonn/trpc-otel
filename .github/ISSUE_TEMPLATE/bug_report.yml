@@ -1,0 +1,50 @@
+name: Bug report
+description: Something trpc-otel does wrong, such as a missing, wrong or unended span
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. Include the span names, attributes or parent/child relationships that look wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The smallest procedure, middleware setup and client call that shows the problem.
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: trpc-otel, @trpc/server, @trpc/client, @opentelemetry/api and your OpenTelemetry SDK package
+      placeholder: trpc-otel 0.1.0, @trpc/server 11.35.1, @opentelemetry/api 1.10.0, @opentelemetry/sdk-node 0.301.2
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime and adapter
+      placeholder: Node.js 24.21, standalone adapter; or Cloudflare Workers, fetch adapter
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Which parts do you use?
+      multiple: true
+      options:
+        - otelMiddleware
+        - otelContext
+        - withTraceId
+        - otelLink / traceHeaders
+        - HTTP instrumentation from the OpenTelemetry SDK
+  - type: input
+    id: backend
+    attributes:
+      label: Tracing backend
+      placeholder: Sentry, PostHog, Jaeger, Grafana Tempo, …
