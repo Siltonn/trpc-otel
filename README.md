@@ -1,78 +1,104 @@
-# trpc-otel
+<p align="center">
+  <img src="docs/images/hero.svg" alt="trpc-otel: OpenTelemetry tracing for tRPC v11" width="100%">
+</p>
 
-OpenTelemetry tracing for [tRPC](https://trpc.io) v11.
+<p align="center">
+  <a href="https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml"><img src="https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/tRPC-v11-398CCB" alt="tRPC v11">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
+</p>
 
-- One span per procedure call, named after the procedure path, following the OpenTelemetry RPC conventions.
-- Streamed responses (async generators, subscriptions) keep their span open until the stream completes, fails or is cancelled, and spans created inside the generator nest under it.
-- Errors are recorded with the tRPC error code; only server-side errors mark the span as failed.
-- Optional client side: each call inside an HTTP batch links back to its own caller.
-- The trace id of a failed call can be returned to the client, so a bug report leads straight to its trace.
-- Runs on Node.js, Bun, Deno, Cloudflare Workers and in browsers. Depends only on `@opentelemetry/api`, and does nothing when no OpenTelemetry SDK is registered.
+<p align="center">
+  <b>One OpenTelemetry span per tRPC procedure.</b><br>
+  Streams traced end to end, every call in a batch on its own trace, and errors that match your alerts.
+</p>
 
-```ts
-// There is no root entry point: import from 'trpc-otel/server' or 'trpc-otel/client'.
-import { otelMiddleware } from 'trpc-otel/server';
-
-export const publicProcedure = t.procedure.use(otelMiddleware());
-```
-
-## Contents
-
-- [Install](#install)
-- [Quick start](#quick-start)
-- [You need an OpenTelemetry SDK](#you-need-an-opentelemetry-sdk)
-- [Full setup: `otelContext`](#full-setup-otelcontext)
-- [Client side (optional)](#client-side-optional)
-- [Returning the trace id with errors](#returning-the-trace-id-with-errors)
-- [Options](#options)
-- [What gets recorded](#what-gets-recorded)
-- [Platform notes](#platform-notes)
-- [Known limitations](#known-limitations)
-- [Setup guide for coding agents](#setup-guide-for-coding-agents)
-- [Examples](#examples)
-- [Development](#development)
-
-## Install
+## Quick start
 
 ```bash
 npm install trpc-otel @opentelemetry/api
 ```
 
-| Requirement          | Version                                                          |
-| -------------------- | ---------------------------------------------------------------- |
-| `@trpc/server`       | `^11.10.0` (peer)                                                |
-| `@trpc/client`       | `^11.10.0` (optional peer, only for `trpc-otel/client`)          |
-| `@opentelemetry/api` | `^1.9.0` (peer). Use the version your OpenTelemetry SDK expects. |
-| Node.js              | `>=22.12`                                                        |
-
-Pick the `@opentelemetry/api` version that matches your SDK, and make sure only one copy is installed. If the SDK registers itself through an older API copy (say 1.9) than the one trpc-otel loads (say 1.10), trpc-otel cannot see the SDK and silently records nothing:
-
-| OpenTelemetry JS SDK                                                                                                   | `@opentelemetry/api` |
-| ---------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| 3.x packages (`@opentelemetry/sdk-trace`, `@opentelemetry/sdk-node` 0.300 or later)                                    | `1.10.x`             |
-| 2.x packages (`@opentelemetry/sdk-trace-base`, `@opentelemetry/sdk-trace-node`, `@opentelemetry/sdk-node` 0.200–0.2xx) | `1.9.x`              |
-
-For a new project, use the 3.x line with api `1.10`.
-
-The package is ESM only. CommonJS projects on Node.js 22.12 or later can still `require('trpc-otel/server')`, because Node.js loads ES modules through `require()`. Jest in CommonJS mode needs its ESM support turned on to load it.
-
-## Quick start
-
-Add the middleware to the procedure all your other procedures build on. Put it first, so its span covers your other middlewares:
-
 ```ts
 import { initTRPC } from '@trpc/server';
+// There is no root entry point: import from 'trpc-otel/server' or 'trpc-otel/client'.
 import { otelMiddleware } from 'trpc-otel/server';
 
 const t = initTRPC.create();
 
 export const router = t.router;
-export const publicProcedure = t.procedure.use(otelMiddleware());
+export const publicProcedure = t.procedure.use(otelMiddleware()); // first .use(), before your other middlewares
 ```
 
-That is the whole basic setup. Each procedure call now produces a span, as long as your app has an OpenTelemetry SDK registered (next section).
+That is the whole basic setup. Spans appear once your app registers an OpenTelemetry SDK ([step 1](#1-register-an-opentelemetry-sdk)); without one, trpc-otel does nothing and throws nothing.
 
-To add your own data to the span, such as the user id from your auth middleware, set it on the active span where you have it:
+Requires `@trpc/server` 11.10 or later and Node.js 22.12 or later. Also runs on Bun, Deno, Cloudflare Workers and in browsers. The package is ESM only; CommonJS code on Node.js 22.12+ can still `require()` it.
+
+## How it fits
+
+<p align="center">
+  <img src="docs/images/architecture.svg" alt="The caller's otelLink and traceHeaders send trace headers over HTTP; on the server, otelContext passes them to otelMiddleware, which creates a span per procedure through the OpenTelemetry API; your SDK exports the spans." width="100%">
+</p>
+
+- **`otelMiddleware()`** is the core: one SERVER span per procedure call, named after its path.
+- **`otelContext()`** is one extra line in `createContext`. It lets the middleware read the request headers, which batches and serverless platforms need.
+- **`otelLink()` and `traceHeaders`** are for callers that report their own spans, typically one service calling another.
+- The only runtime import is `@opentelemetry/api`. Which backend the spans go to is up to the SDK you register.
+
+## What it gets right
+
+### Streams are traced end to end
+
+<p align="center">
+  <img src="docs/images/streaming.svg" alt="A typical middleware ends a streamed procedure's span after 5 ms, leaving its chunk spans without a parent. trpc-otel keeps the span open for the whole 305 ms stream, with the chunk spans as children." width="100%">
+</p>
+
+When a procedure returns an async generator, tRPC's `next()` returns before the first chunk is produced. A middleware that ends its span there records 5 ms for a 300 ms stream, never sees errors thrown mid-stream, and leaves the spans created inside the generator without a parent. trpc-otel keeps the span open until the stream completes, fails or the client disconnects. It records how the stream ended and how many chunks it sent.
+
+### Every call in a batch keeps its own trace
+
+<p align="center">
+  <img src="docs/images/batch.svg" alt="Three callers in three traces; httpBatchLink sends their calls as one HTTP request whose trpc-traceparent header carries one entry per call; each server span picks its entry by batchIndex and rejoins its caller's trace." width="100%">
+</p>
+
+`httpBatchLink` merges calls from different callers into one HTTP request, but the standard `traceparent` header can only describe one of them. `traceHeaders` adds a `trpc-traceparent` header with one entry per call, and the middleware picks the entry at its `batchIndex`. Needs [`otelContext`](#3-pass-the-request-in-otelcontext) on the server and [the client entry](#4-optional-the-client-side) on the caller.
+
+### Errors that match your alerts
+
+<p align="center">
+  <img src="docs/images/errors.svg" alt="Every failed call records rpc.status_code. Server errors (HTTP 5xx codes and TIMEOUT) also get the ERROR status, error.type and an exception event; caller errors such as NOT_FOUND or UNAUTHORIZED only record the code." width="100%">
+</p>
+
+A user asking for something that does not exist is not your outage. Only server errors mark the span as failed, so error rates and alerts stay meaningful. Change the rule with the [`isError`](#reference) option. On the client side every failure counts as an error.
+
+## Setup
+
+### 1. Register an OpenTelemetry SDK
+
+trpc-otel only talks to the OpenTelemetry API. Your app registers the SDK that sends spans to Jaeger, Grafana Tempo, Honeycomb, Sentry, PostHog or any other OTLP backend.
+
+- **Node.js:** follow the [OpenTelemetry JavaScript getting started guide](https://opentelemetry.io/docs/languages/js/getting-started/nodejs/), with HTTP instrumentation, so procedure spans sit under the request span.
+- **Next.js:** register the SDK in [`instrumentation.ts`](https://nextjs.org/docs/app/guides/open-telemetry). See [`examples/next`](examples/next).
+- **Cloudflare Workers:** see [Platform notes](#platform-notes).
+
+> [!IMPORTANT]
+> **ES module apps:** HTTP and Express instrumentation only patch ES modules after `register('@opentelemetry/instrumentation/hook.mjs', import.meta.url)` has run, in a file preloaded with `node --import ./instrumentation.ts server.ts`. Without the hook they silently create no spans. [`examples/express/instrumentation.ts`](examples/express/instrumentation.ts) shows the setup.
+
+> [!IMPORTANT]
+> **Use one `@opentelemetry/api` version, matching your SDK.** If the SDK registers through an older API copy than the one trpc-otel loads, trpc-otel cannot see it and records nothing. OpenTelemetry JS SDK 3.x (`@opentelemetry/sdk-trace`, `@opentelemetry/sdk-node` 0.300+) uses api `1.10.x`; SDK 2.x (`sdk-trace-base`, `sdk-trace-node`, `sdk-node` 0.2xx) uses api `1.9.x`. New projects: 3.x with api `1.10`.
+
+To look at traces locally, run Jaeger and point the SDK's OTLP exporter at it:
+
+```bash
+docker run --rm -p 16686:16686 -p 4318:4318 jaegertracing/jaeger:latest
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4318/v1/traces
+```
+
+Then open http://localhost:16686.
+
+### 2. Add the middleware
+
+Done in the [quick start](#quick-start). To put your own data on the span, such as the user id from your auth middleware, set it on the active span where you have it:
 
 ```ts
 import { trace } from '@opentelemetry/api';
@@ -84,73 +110,47 @@ export const authedProcedure = publicProcedure.use(async ({ ctx, next }) => {
 });
 ```
 
-## You need an OpenTelemetry SDK
+### 3. Pass the request in: `otelContext`
 
-trpc-otel only talks to the OpenTelemetry API. Your application registers an SDK that decides where spans go: Jaeger, Grafana Tempo, Honeycomb, Sentry, PostHog, or any other OTLP backend. Without an SDK, everything in this package is a no-op.
-
-- Node.js services: follow the [OpenTelemetry JavaScript getting started guide](https://opentelemetry.io/docs/languages/js/getting-started/nodejs/). Enable HTTP instrumentation too; trpc-otel's spans then sit under the HTTP request span.
-  - **ES modules:** HTTP and Express instrumentation only patch ES modules after `register('@opentelemetry/instrumentation/hook.mjs', import.meta.url)` has run, in a file you preload with `node --import ./instrumentation.ts server.ts`. Without the hook they silently create no spans, and trpc-otel's spans become trace roots. [`examples/express`](examples/express/instrumentation.ts) shows the setup.
-- Next.js: register the SDK in [`instrumentation.ts`](https://nextjs.org/docs/app/guides/open-telemetry). [`examples/next`](examples/next) shows a self-hosted Node.js setup.
-- Cloudflare Workers: see [Platform notes](#cloudflare-workers).
-
-To look at traces locally, run Jaeger and point the SDK's OTLP exporter at it:
-
-```bash
-docker run --rm -p 16686:16686 -p 4318:4318 jaegertracing/jaeger:latest
-```
-
-```bash
-export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4318/v1/traces
-```
-
-Then open http://localhost:16686.
-
-## Full setup: `otelContext`
-
-A tRPC middleware cannot see the HTTP request. `otelContext()` hands it the request headers and, on serverless platforms, the platform's `waitUntil`. Spread it into what `createContext` returns:
+A tRPC middleware cannot see the HTTP request. Spread `otelContext()` into what `createContext` returns, and the middleware gets the headers (and, on serverless platforms, `waitUntil`). It sits under a symbol key, so it never clashes with your fields.
 
 ```ts
 import { otelContext } from 'trpc-otel/server';
 
+// Works with a Fetch Headers object (fetch adapter, Next.js app router, Bun, Deno)
+// and a Node.js headers object (standalone adapter, Express, Fastify, Next.js pages router).
 export const createContext = ({ req }: { req: Request }) => ({
   ...otelContext({ headers: req.headers }),
   // ...your own context
 });
 ```
 
-It stores its data under a symbol key, so it never clashes with your own context fields.
+| You use…                                         | Without `otelContext`                                  | With it                              |
+| ------------------------------------------------ | ------------------------------------------------------ | ------------------------------------ |
+| batch links with the client entry                | every call in a batch lands in the first call's trace  | each call keeps its caller's trace   |
+| a server without HTTP instrumentation            | the caller's trace is not continued                    | the procedure span continues it      |
+| streams on Workers or another serverless runtime | the platform may end the span when the handler returns | the span lasts as long as the stream |
 
-Add it when any of these apply:
-
-| You use…                                                               | Without `otelContext`                                         | With it                                   |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
-| `httpBatchLink` / `httpBatchStreamLink` with `trpc-otel/client`        | every call in a batch is attributed to the first call's trace | each call links to its own caller         |
-| a server without HTTP instrumentation                                  | the client's trace is not continued                           | the procedure span continues it           |
-| streamed responses on Cloudflare Workers or another serverless runtime | the platform's SDK may end the span when the handler returns  | the span stays open until the stream ends |
-
-`headers` accepts a Fetch `Headers` object or a Node.js headers object, so it works with every adapter:
+On Cloudflare Workers, also pass `waitUntil`:
 
 ```ts
-// fetch adapter, Next.js app router, Bun, Deno (req.headers is a Headers object)
-// standalone adapter, Express, Fastify, Next.js pages router (req.headers is a plain object)
-createContext: ({ req }) => ({ ...otelContext({ headers: req.headers }) })
-
-// Cloudflare Workers
-fetch(req, env, ctx) {
-  return fetchRequestHandler({
-    endpoint: '/trpc',
-    req,
-    router,
-    createContext: () => ({
-      ...otelContext({ headers: req.headers, waitUntil: (p) => ctx.waitUntil(p) }),
-    }),
-  });
-}
+export default {
+  fetch(req: Request, env: Env, ctx: ExecutionContext) {
+    return fetchRequestHandler({
+      endpoint: '/trpc',
+      req,
+      router,
+      createContext: () => ({
+        ...otelContext({ headers: req.headers, waitUntil: (p) => ctx.waitUntil(p) }),
+      }),
+    });
+  },
+};
 ```
 
-## Client side (optional)
+### 4. Optional: the client side
 
-The client entry is for callers that report their own spans, typically one service calling another. Every call gets a CLIENT span, and the server's span continues it. In a browser it only does something if you have registered a browser OpenTelemetry SDK; otherwise it adds no spans and no headers.
+For callers that report their own spans, typically one service calling another. Every call gets a CLIENT span that the server span continues. In a browser it only does something if you registered a browser OpenTelemetry SDK; otherwise it adds no spans and no headers.
 
 ```ts
 import { createTRPCClient, httpBatchLink } from '@trpc/client';
@@ -167,21 +167,15 @@ const client = createTRPCClient<AppRouter>({
 });
 ```
 
-`traceHeaders` works with `httpLink`, `httpBatchLink` and `httpBatchStreamLink`. It writes:
+- `traceHeaders` works with `httpLink`, `httpBatchLink` and `httpBatchStreamLink`, and returns `{}` when there is nothing to send.
+- Streamed queries arrive as a stream only through `httpBatchStreamLink` (or a `splitLink` that routes them there). Their client span stays open until the caller has read the stream, breaks out of it, or the stream fails.
+- Cross-origin servers must allow the `traceparent` and `trpc-traceparent` headers in CORS.
 
-- the standard `traceparent` header, through your SDK's propagator, for the first call in the request;
-- `trpc-traceparent`, with one entry per call in batch order, which the server matches to each call.
+### 5. Optional: trace ids in errors
 
-It returns `{}` when there is nothing to send. Cross-origin requests need `trpc-traceparent` and `traceparent` in the server's CORS `Access-Control-Allow-Headers`.
-
-Streamed queries reach the client as a stream only through `httpBatchStreamLink` (or a `splitLink` that routes them there); that is a tRPC requirement, not ours. The client span of a streamed query stays open until the caller has consumed the stream, breaks out of it, or the stream fails.
-
-## Returning the trace id with errors
-
-`withTraceId` wraps your error formatter and adds the failed call's trace id to the error the client receives:
+`withTraceId` wraps your error formatter and adds the failed call's trace id, so a bug report leads straight to its trace:
 
 ```ts
-import { initTRPC } from '@trpc/server';
 import { withTraceId } from 'trpc-otel/server';
 
 const t = initTRPC.create({ errorFormatter: withTraceId() });
@@ -195,130 +189,121 @@ const t2 = initTRPC.create({
 });
 ```
 
-On the client, read it from `error.data.traceId`, for example to show it in an error message or send it with a bug report. The trace id is the one the procedure span is recorded in. With HTTP instrumentation, all calls in one batch share the HTTP request's trace, which continues the first call's caller; for the other calls, find the caller's trace through the span link on the procedure span. Errors raised before any procedure ran, such as an unknown path, get the trace id of the active span (usually the HTTP request span) instead. Procedures that define their own `.errors()` formatter skip the root formatter, so they get no trace id.
+The client reads it from `error.data.traceId`. It is the trace the procedure span is recorded in. With HTTP instrumentation, all calls of one batch share the request's trace; a later call's own caller is reachable through the span link. Errors raised before any procedure ran (an unknown path, for example) get the active span's trace id. Procedures with their own `.errors()` formatter skip the root formatter and get none.
 
-## Options
+## Reference
 
-### `otelMiddleware(options?)`
+<details>
+<summary><b><code>otelMiddleware(options?)</code></b></summary>
 
-| Option           | Default                 | Description                                                                                                                                                                                                                                                                                                                                                                                       |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `remoteContext`  | `'parent'`              | How to treat trace context sent by the client. `'parent'` continues the client's trace. `'link'` starts a new trace with a span link to the client span; use it for public APIs whose callers you do not trust. `'ignore'` does not read it. When a span is already active (HTTP instrumentation), that span stays the parent and the client span is always added as a link. Needs `otelContext`. |
-| `isError`        | 5xx codes and `TIMEOUT` | `(error: TRPCError) => boolean`. Decides which errors mark the span as failed. See [Errors](#errors).                                                                                                                                                                                                                                                                                             |
-| `attributes`     | none                    | `({ path, type, meta, ctx }) => Attributes`. Extra attributes from the procedure's path, meta or context. `ctx` is the context from `createContext`; values your later middlewares add are not there yet. Pass type arguments to type `ctx` and `meta`: `otelMiddleware<Context, Meta>({ attributes })`.                                                                                          |
-| `input`          | `false`                 | Records the procedure input. `'keys'` records only the top-level field names in `trpc.input.keys`. A function `(input) => unknown` chooses what to record in `trpc.input`, as JSON cut at 2 KB. Input often contains personal data; record only what you need.                                                                                                                                    |
-| `tracerProvider` | global provider         | Use a specific `TracerProvider` instead of the globally registered one.                                                                                                                                                                                                                                                                                                                           |
+| Option           | Default                 | Description                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remoteContext`  | `'parent'`              | How to treat trace context sent by the caller. `'parent'` continues the caller's trace. `'link'` starts a new trace with a span link to the caller; use it for public APIs whose callers you do not trust. `'ignore'` does not read it. An already active span (HTTP instrumentation) always stays the parent, with the caller as a link. Needs `otelContext`. |
+| `isError`        | 5xx codes and `TIMEOUT` | `(error: TRPCError) => boolean`. Decides which errors mark the span as failed.                                                                                                                                                                                                                                                                                 |
+| `attributes`     | none                    | `({ path, type, meta, ctx }) => Attributes`. Extra attributes from the procedure's path, meta or context. `ctx` is the context from `createContext`. Type it with `otelMiddleware<Context, Meta>({ attributes })`.                                                                                                                                             |
+| `input`          | `false`                 | Records the procedure input. `'keys'` records the top-level field names in `trpc.input.keys`. A function `(input) => unknown` chooses what goes in `trpc.input`, as JSON cut at 2 KB. Input often holds personal data.                                                                                                                                         |
+| `tracerProvider` | global provider         | Use a specific `TracerProvider`.                                                                                                                                                                                                                                                                                                                               |
 
-If a callback throws, the request is unaffected; a warning goes to the OpenTelemetry `diag` logger. Callbacks are skipped when the span is not recording.
+If a callback throws, the request is unaffected and a warning goes to the OpenTelemetry `diag` logger. Callbacks are skipped when the span is not recording. `otelLink` takes `{ tracerProvider? }` too.
 
-### `otelContext({ headers?, waitUntil? })`
+</details>
 
-See [Full setup](#full-setup-otelcontext).
+<details>
+<summary><b>Recorded attributes</b></summary>
 
-### `otelLink({ tracerProvider? })` and `traceHeaders(opts)`
+| Attribute                    | Value                                 | When                                                                                                 |
+| ---------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| span name                    | procedure path, such as `post.byId`   | always; kind `SERVER`, or `CLIENT` for `otelLink`                                                    |
+| `rpc.system.name`            | `trpc`                                | always                                                                                               |
+| `rpc.method`                 | procedure path                        | always                                                                                               |
+| `trpc.procedure.type`        | `query`, `mutation` or `subscription` | always                                                                                               |
+| `trpc.stream.outcome`        | `completed`, `cancelled` or `error`   | streams                                                                                              |
+| `trpc.stream.chunks`         | chunks sent                           | streams                                                                                              |
+| `trpc.stream.first_chunk_ms` | time to the first chunk               | streams                                                                                              |
+| `rpc.status_code`            | tRPC error code, such as `NOT_FOUND`  | every failed call                                                                                    |
+| `error.type`                 | the same code                         | server errors on server spans; every failure on client spans (the error's name for network failures) |
+| `trpc.input.keys`            | top-level input field names           | `input: 'keys'`                                                                                      |
+| `trpc.input`                 | what your function returned, as JSON  | `input: (input) => …`                                                                                |
 
-See [Client side](#client-side-optional).
+Server errors and every client failure also get the `ERROR` status, with the message in the status description, and an exception event. Errors thrown inside a stream follow the same rule; anything that is not a `TRPCError` counts as a server error.
 
-## What gets recorded
+</details>
 
-### Procedure spans
+<details>
+<summary><b>Parent and links of a procedure span</b></summary>
 
-|                       | Value                                   |
-| --------------------- | --------------------------------------- |
-| Name                  | the procedure path, such as `post.byId` |
-| Kind                  | `SERVER` (`CLIENT` for `otelLink`)      |
-| `rpc.system.name`     | `trpc`                                  |
-| `rpc.method`          | the procedure path                      |
-| `trpc.procedure.type` | `query`, `mutation` or `subscription`   |
+| Situation                                 | Parent            | Links                             |
+| ----------------------------------------- | ----------------- | --------------------------------- |
+| HTTP instrumentation active               | the HTTP span     | the caller's span, if it sent one |
+| no active span, `remoteContext: 'parent'` | the caller's span | none                              |
+| no active span, `remoteContext: 'link'`   | none (new trace)  | the caller's span                 |
+| `createCaller` inside an active span      | that span         | none                              |
 
-### Streams
-
-Set when a procedure returns an async iterable, and on client spans of streamed queries and subscriptions.
-
-| Attribute                    | Value                                                                        |
-| ---------------------------- | ---------------------------------------------------------------------------- |
-| `trpc.stream.outcome`        | `completed`, `cancelled` (client disconnected or stopped reading) or `error` |
-| `trpc.stream.chunks`         | number of chunks sent                                                        |
-| `trpc.stream.first_chunk_ms` | milliseconds from the start of the span to the first chunk                   |
-
-### Errors
-
-On server spans:
-
-| Attribute         | When                                                           |
-| ----------------- | -------------------------------------------------------------- |
-| `rpc.status_code` | on every failed call: the tRPC error code, such as `NOT_FOUND` |
-| `error.type`      | only for server errors: the same code                          |
-
-Only server errors also get the `ERROR` status, with the error message in the status description, and an exception event. They are the codes that map to HTTP 5xx (`INTERNAL_SERVER_ERROR`, `NOT_IMPLEMENTED`, `BAD_GATEWAY`, `SERVICE_UNAVAILABLE`, `GATEWAY_TIMEOUT`) plus `TIMEOUT`. A `NOT_FOUND` or `UNAUTHORIZED` is the caller's problem and does not show up as a failure in your error rates. Change the rule with `isError`. Errors thrown inside a stream follow the same rule; anything that is not a `TRPCError` counts as a server error.
-
-On client spans (`otelLink`) every failure is an error: `rpc.status_code` when the server sent a tRPC code, `error.type` (the code, or the error's name for network failures), the `ERROR` status and an exception event.
-
-### Input (opt-in)
-
-| Attribute         | When                  |
-| ----------------- | --------------------- |
-| `trpc.input.keys` | `input: 'keys'`       |
-| `trpc.input`      | `input: (input) => …` |
-
-### Parent and links
-
-| Situation                                 | Parent of the procedure span | Links                                   |
-| ----------------------------------------- | ---------------------------- | --------------------------------------- |
-| HTTP instrumentation active               | the HTTP span                | the client span, if the client sent one |
-| no active span, `remoteContext: 'parent'` | the client span              | none                                    |
-| no active span, `remoteContext: 'link'`   | none (new trace)             | the client span                         |
-| `createCaller` inside an active span      | that span                    | none                                    |
+</details>
 
 ## Platform notes
 
-### Node.js
+<details>
+<summary><b>Node.js</b></summary>
 
-Register the SDK with HTTP instrumentation before your server starts, and call `sdk.shutdown()` on exit so buffered spans are sent. [`examples/express`](examples/express) does both.
+Register the SDK with HTTP instrumentation before the server starts (mind the ESM hook above), and call `sdk.shutdown()` on exit so buffered spans are sent. [`examples/express`](examples/express) does both.
 
-### Next.js
+</details>
+
+<details>
+<summary><b>Next.js</b></summary>
 
 - Register the SDK in `instrumentation.ts`; which SDK depends on where you deploy. [`examples/next`](examples/next) shows a self-hosted Node.js setup and is checked in a real production build (`pnpm verify:next`).
-- Next.js creates its own spans for each request. Its `executing api route` span ends when the route handler returns its `Response`, so it can be shorter than the procedure spans under it. The procedure spans have the right durations.
+- Next.js creates its own spans per request. Its `executing api route` span ends when the route returns its `Response`, so it can be shorter than the procedure spans under it. The procedure spans are right.
 - The Edge runtime is not supported.
 
-### Cloudflare Workers
+</details>
 
-- Use [`@microlabs/otel-cf-workers`](https://github.com/evanderkoogh/otel-cf-workers) as the SDK.
-- Pass `ctx.waitUntil` to `otelContext` (see [Full setup](#full-setup-otelcontext)). Without it, the SDK ends a streamed response's span when the handler returns.
-- Tested with `@microlabs/otel-cf-workers` 1.0.0-rc.52. That version fails to build with `@opentelemetry/semantic-conventions` 1.45.0; pin `@opentelemetry/semantic-conventions` to 1.33.0 for it.
-- The SDK's own HTTP span ends when the handler returns, so for a streamed response it lasts a few milliseconds. The procedure span covers the stream.
+<details>
+<summary><b>Cloudflare Workers</b></summary>
 
-### AWS Lambda, Vercel serverless functions
+- Use [`@microlabs/otel-cf-workers`](https://github.com/evanderkoogh/otel-cf-workers) as the SDK, and pass `ctx.waitUntil` to `otelContext`. Without it, the SDK ends a streamed response's span when the handler returns.
+- Tested with `@microlabs/otel-cf-workers` 1.0.0-rc.52, which fails to build with `@opentelemetry/semantic-conventions` 1.45.0; pin that package to 1.33.0.
+- The SDK's own HTTP span ends when the handler returns, so for a stream it lasts a few milliseconds. The procedure span covers the stream.
 
-Not verified yet. Streamed responses will likely need the platform's `waitUntil`, or a flush before the response ends.
+</details>
 
-### Sentry
+<details>
+<summary><b>AWS Lambda, Vercel serverless functions</b></summary>
+
+Not verified yet. Streams will likely need the platform's `waitUntil`, or a flush before the response ends.
+
+</details>
+
+<details>
+<summary><b>Sentry</b></summary>
 
 Sentry's SDK has its own `trpcMiddleware`. Use either that or trpc-otel, not both, or every call produces two spans.
 
+</details>
+
 ## Known limitations
 
-- Procedures with their own `.errors()` formatter do not get `withTraceId`'s trace id.
-- Subscriptions written with Observables instead of async generators get a span that ends as soon as the subscription starts.
+- Procedures with their own `.errors()` formatter get no trace id from `withTraceId`.
+- Subscriptions written with Observables instead of async generators get a span that ends when the subscription starts.
 - Without `otelContext`, calls in a batch cannot be told apart, and streams on serverless platforms are not protected.
-- Only a top-level async iterable is wrapped. Promises and iterables nested inside a returned object (jsonl mode) are not traced separately.
-- Browser `EventSource` cannot send custom headers, so SSE subscriptions from a browser do not continue the client's trace. The server span is still recorded.
-- A client span of a streamed query ends only when the caller consumes the stream, breaks out of it or aborts it. If the caller never reads the stream, the span never ends and is not exported.
+- Only a top-level async iterable is traced; promises and iterables nested inside a returned object (jsonl mode) are not.
+- Browser `EventSource` cannot send custom headers, so browser SSE subscriptions do not continue the caller's trace. The server span is still recorded.
+- If a caller never reads a streamed query's result, its client span never ends and is not exported.
 
 ## Setup guide for coding agents
 
 Instructions for an AI coding agent adding trpc-otel to an existing tRPC v11 project. Follow them in order and do not skip the checks.
 
 1. **Check the project.** `@trpc/server` must be 11.10.0 or later and Node.js 22.12 or later. If the project uses tRPC v10, stop: it is not supported.
-2. **Install.** Add `trpc-otel`, plus `@opentelemetry/api` if the project does not have it. If the project already has an OpenTelemetry SDK, keep its `@opentelemetry/api` version. Otherwise use `1.10.x`, which matches the current SDK packages (see [Install](#install)).
+2. **Install.** Add `trpc-otel`, plus `@opentelemetry/api` if the project does not have it. If the project already has an OpenTelemetry SDK, keep its `@opentelemetry/api` version. Otherwise use `1.10.x`, which matches the current SDK packages (see [step 1](#1-register-an-opentelemetry-sdk)).
 3. **Find the base procedure.** Find where `initTRPC` is called and where `t.procedure` is exported (often `publicProcedure`). Add `.use(otelMiddleware())` there, before any other `.use()`. Import it from `trpc-otel/server`; there is no root entry point.
 4. **Add `otelContext`.** In `createContext`, spread `...otelContext({ headers: <the request's headers> })` into the returned object. On Cloudflare Workers also pass `waitUntil: (p) => ctx.waitUntil(p)`.
 5. **Optional: trace ids in errors.** If the project has no `.errors()` formatters, add `errorFormatter: withTraceId()` to `initTRPC.create()`, or wrap the existing formatter: `withTraceId(existingFormatter)`.
 6. **Optional: client.** Only if the calling side already registers an OpenTelemetry SDK: put `otelLink()` first in `links`, and merge `traceHeaders(opts)` into the `headers` of every HTTP link (`httpLink`, `httpBatchLink`, `httpBatchStreamLink`, including those behind a `splitLink`). If the server is on another origin, add `traceparent` and `trpc-traceparent` to its CORS allowed headers.
-7. **Do not install or configure an OpenTelemetry SDK or a backend** unless the user asks for it. If none is registered, tell the user that spans appear only after they register one, and point them to [You need an OpenTelemetry SDK](#you-need-an-opentelemetry-sdk).
+7. **Do not install or configure an OpenTelemetry SDK or a backend** unless the user asks for it. If none is registered, tell the user that spans appear only after they register one, and point them to [step 1](#1-register-an-opentelemetry-sdk).
 8. **Check for duplicates.** If the project uses Sentry's `trpcMiddleware` or another tRPC tracing middleware, ask the user which one to keep.
-9. **Verify.** Typecheck the project. If an SDK is registered, call one procedure and confirm a span named after its path is exported; without a backend, temporarily add a `ConsoleSpanExporter` to see it. If HTTP instrumentation is set up, the procedure span should have the HTTP span as its parent; if it is a root span instead in an ES module project, the loader hook from [You need an OpenTelemetry SDK](#you-need-an-opentelemetry-sdk) is missing.
+9. **Verify.** Typecheck the project. If an SDK is registered, call one procedure and confirm a span named after its path is exported; without a backend, temporarily add a `ConsoleSpanExporter` to see it. If HTTP instrumentation is set up, the procedure span should have the HTTP span as its parent; if it is a root span instead in an ES module project, the loader hook from [step 1](#1-register-an-opentelemetry-sdk) is missing.
 
 ## Examples
 

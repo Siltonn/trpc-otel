@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="t d">
+  <title id="t">Tracing a streamed procedure</title>
+  <desc id="d">A typical tracing middleware ends the span when next() returns, after 5 ms, so the three chunk spans have no parent. trpc-otel keeps the span open until the stream ends after about 305 ms; the chunk spans are its children and the span records outcome completed and 3 chunks.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#05070F"/><stop offset="1" stop-color="#0A1020"/></linearGradient>
+    <radialGradient id="blobBlue"><stop offset="0" stop-color="#3B82F6" stop-opacity="0.45"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blobViolet"><stop offset="0" stop-color="#8B5CF6" stop-opacity="0.4"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blobRed"><stop offset="0" stop-color="#F43F5E" stop-opacity="0.28"/><stop offset="1" stop-color="#F43F5E" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blobCyan"><stop offset="0" stop-color="#22D3EE" stop-opacity="0.35"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.035"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.6"/>
+      <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="0.7" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.15"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="barProc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+    <linearGradient id="barChild" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#818CF8"/></linearGradient>
+    <linearGradient id="barBad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#F43F5E"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.5"/></filter>
+    <filter id="glow" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+
+  <rect width="960" height="560" rx="24" fill="url(#bg)"/>
+  <ellipse cx="140" cy="120" rx="300" ry="200" fill="url(#blobRed)"/>
+  <ellipse cx="820" cy="140" rx="260" ry="180" fill="url(#blobViolet)"/>
+  <ellipse cx="200" cy="470" rx="320" ry="190" fill="url(#blobBlue)"/>
+  <ellipse cx="800" cy="480" rx="300" ry="190" fill="url(#blobCyan)"/>
+  <rect x="0.5" y="0.5" width="959" height="559" rx="24" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <!-- panel A: typical middleware -->
+    <g transform="translate(28 28)">
+      <rect width="904" height="236" rx="22" fill="#0B1222" fill-opacity="0.3" filter="url(#shadow)"/>
+      <rect width="904" height="236" rx="22" fill="url(#glass)"/>
+      <rect width="904" height="90" rx="22" fill="url(#sheen)"/>
+      <rect x="0.5" y="0.5" width="903" height="235" rx="22" fill="none" stroke="url(#rim)"/>
+      <text x="26" y="42" font-size="20" font-weight="600" fill="#F1F5F9">Typical tracing middleware</text>
+      <text x="26" y="66" font-size="15" fill="#FDA4AF">Ends the span when <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">next()</tspan> returns, before the stream has started.</text>
+
+      <g stroke="#FFFFFF" stroke-opacity="0.06">
+        <line x1="236" y1="84" x2="236" y2="206"/><line x1="396" y1="84" x2="396" y2="206"/>
+        <line x1="556" y1="84" x2="556" y2="206"/><line x1="716" y1="84" x2="716" y2="206"/><line x1="876" y1="84" x2="876" y2="206"/>
+      </g>
+      <g font-size="17">
+        <text x="26" y="108" fill="#F1F5F9" font-weight="600">chat</text>
+        <rect x="236" y="94" width="8" height="18" rx="4" fill="url(#barBad)"/>
+        <text x="254" y="108" font-size="15" fill="#FDA4AF">5 ms · no outcome · stream errors invisible</text>
+
+        <text x="26" y="146" fill="#94A3B8">llm.chunk.0</text>
+        <rect x="238" y="132" width="210" height="18" rx="9" fill="none" stroke="#94A3B8" stroke-dasharray="5 4" stroke-opacity="0.8"/>
+        <text x="26" y="176" fill="#94A3B8">llm.chunk.1</text>
+        <rect x="452" y="162" width="210" height="18" rx="9" fill="none" stroke="#94A3B8" stroke-dasharray="5 4" stroke-opacity="0.8"/>
+        <text x="26" y="206" fill="#94A3B8">llm.chunk.2</text>
+        <rect x="666" y="192" width="210" height="18" rx="9" fill="none" stroke="#94A3B8" stroke-dasharray="5 4" stroke-opacity="0.8"/>
+        <text x="458" y="146" font-size="14" fill="#94A3B8">no parent</text>
+      </g>
+    </g>
+
+    <!-- panel B: trpc-otel -->
+    <g transform="translate(28 288)">
+      <rect width="904" height="244" rx="22" fill="#0B1222" fill-opacity="0.3" filter="url(#shadow)"/>
+      <rect width="904" height="244" rx="22" fill="url(#glass)"/>
+      <rect width="904" height="90" rx="22" fill="url(#sheen)"/>
+      <rect x="0.5" y="0.5" width="903" height="243" rx="22" fill="none" stroke="url(#rim)" stroke-width="1.3"/>
+      <text x="26" y="42" font-size="20" font-weight="600" fill="#F1F5F9">trpc-otel</text>
+      <text x="26" y="66" font-size="15" fill="#67E8F9">Keeps the span open until the stream completes, fails or is cancelled.</text>
+
+      <g stroke="#FFFFFF" stroke-opacity="0.06">
+        <line x1="236" y1="84" x2="236" y2="206"/><line x1="396" y1="84" x2="396" y2="206"/>
+        <line x1="556" y1="84" x2="556" y2="206"/><line x1="716" y1="84" x2="716" y2="206"/><line x1="876" y1="84" x2="876" y2="206"/>
+      </g>
+      <g font-size="17">
+        <text x="26" y="108" fill="#FFFFFF" font-weight="600">chat</text>
+        <rect x="236" y="94" width="640" height="18" rx="9" fill="url(#barProc)" filter="url(#glow)" opacity="0.6"/>
+        <rect x="236" y="94" width="640" height="18" rx="9" fill="url(#barProc)"/>
+        <rect x="236" y="94" width="640" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.28"/>
+
+        <text x="44" y="146" fill="#CBD5E1">llm.chunk.0</text>
+        <rect x="238" y="132" width="210" height="18" rx="9" fill="url(#barChild)"/>
+        <text x="44" y="176" fill="#CBD5E1">llm.chunk.1</text>
+        <rect x="452" y="162" width="210" height="18" rx="9" fill="url(#barChild)"/>
+        <text x="44" y="206" fill="#CBD5E1">llm.chunk.2</text>
+        <rect x="666" y="192" width="210" height="18" rx="9" fill="url(#barChild)"/>
+      </g>
+      <g stroke="#FFFFFF" stroke-opacity="0.22" fill="none" stroke-width="1.2">
+        <path d="M 32 116 V 200 H 38"/><path d="M 32 140 H 38"/><path d="M 32 170 H 38"/>
+      </g>
+      <g font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+        <rect x="26" y="220" width="204" height="0" fill="none"/>
+      </g>
+      <g font-size="15" fill="#94A3B8" text-anchor="middle">
+        <text x="236" y="232">0</text><text x="396" y="232">75 ms</text><text x="556" y="232">150 ms</text><text x="716" y="232">225 ms</text><text x="866" y="232">305 ms</text>
+      </g>
+      <g transform="translate(560 22)">
+        <rect width="316" height="32" rx="16" fill="#22D3EE" fill-opacity="0.12" stroke="#67E8F9" stroke-opacity="0.6"/>
+        <text x="158" y="22" font-size="14" fill="#CFFAFE" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">outcome=completed · chunks=3</text>
+      </g>
+    </g>
+  </g>
+</svg>

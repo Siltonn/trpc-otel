@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480" viewBox="0 0 1280 480" role="img" aria-labelledby="t d">
+  <title id="t">trpc-otel</title>
+  <desc id="d">OpenTelemetry tracing for tRPC v11. A trace waterfall shows a streamed procedure span that covers its three chunk spans.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05070F"/>
+      <stop offset="1" stop-color="#0A1020"/>
+    </linearGradient>
+    <radialGradient id="blobBlue"><stop offset="0" stop-color="#3B82F6" stop-opacity="0.55"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blobViolet"><stop offset="0" stop-color="#8B5CF6" stop-opacity="0.5"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blobAmber"><stop offset="0" stop-color="#F59E0B" stop-opacity="0.36"/><stop offset="1" stop-color="#F59E0B" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blobCyan"><stop offset="0" stop-color="#22D3EE" stop-opacity="0.4"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="0.7" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#C7D2FE"/>
+      <stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+    <linearGradient id="barHttp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FCD34D"/><stop offset="1" stop-color="#F59E0B"/></linearGradient>
+    <linearGradient id="barProc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+    <linearGradient id="barChild" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#818CF8"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="glow" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="7"/></filter>
+  </defs>
+
+  <rect width="1280" height="480" rx="28" fill="url(#bg)"/>
+  <ellipse cx="170" cy="90" rx="400" ry="270" fill="url(#blobBlue)"/>
+  <ellipse cx="1090" cy="420" rx="430" ry="290" fill="url(#blobViolet)"/>
+  <ellipse cx="780" cy="30" rx="320" ry="210" fill="url(#blobCyan)"/>
+  <ellipse cx="460" cy="520" rx="340" ry="200" fill="url(#blobAmber)"/>
+  <rect x="0.5" y="0.5" width="1279" height="479" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <text x="64" y="158" font-size="92" font-weight="700" letter-spacing="-3" fill="url(#titleGrad)">trpc-otel</text>
+    <text x="68" y="214" font-size="30" fill="#E2E8F0">OpenTelemetry tracing for tRPC v11</text>
+
+    <g font-size="21" fill="#E2E8F0">
+      <g transform="translate(64 256)">
+        <rect width="262" height="50" rx="25" fill="url(#glass)" stroke="url(#rim)"/>
+        <circle cx="26" cy="25" r="6" fill="#22D3EE"/>
+        <text x="44" y="32">Streams covered</text>
+      </g>
+      <g transform="translate(340 256)">
+        <rect width="262" height="50" rx="25" fill="url(#glass)" stroke="url(#rim)"/>
+        <circle cx="26" cy="25" r="6" fill="#A78BFA"/>
+        <text x="44" y="32">Batch-aware</text>
+      </g>
+      <g transform="translate(64 320)">
+        <rect width="262" height="50" rx="25" fill="url(#glass)" stroke="url(#rim)"/>
+        <circle cx="26" cy="25" r="6" fill="#F87171"/>
+        <text x="44" y="32">Sensible errors</text>
+      </g>
+      <g transform="translate(340 320)">
+        <rect width="262" height="50" rx="25" fill="url(#glass)" stroke="url(#rim)"/>
+        <circle cx="26" cy="25" r="6" fill="#FBBF24"/>
+        <text x="44" y="32">Trace ids in errors</text>
+      </g>
+    </g>
+    <text x="68" y="418" font-size="19" fill="#94A3B8">Node.js · Bun · Deno · Cloudflare Workers · browsers</text>
+  </g>
+
+  <!-- glass card with a trace waterfall -->
+  <g transform="translate(650 56)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <rect width="580" height="368" rx="26" fill="#0B1222" fill-opacity="0.35" filter="url(#shadow)"/>
+    <rect width="580" height="368" rx="26" fill="url(#glass)"/>
+    <rect width="580" height="130" rx="26" fill="url(#sheen)" opacity="0.6"/>
+    <rect x="0.5" y="0.5" width="579" height="367" rx="26" fill="none" stroke="url(#rim)" stroke-width="1.3"/>
+
+    <circle cx="30" cy="32" r="6.5" fill="#F87171" fill-opacity="0.85"/>
+    <circle cx="51" cy="32" r="6.5" fill="#FBBF24" fill-opacity="0.85"/>
+    <circle cx="72" cy="32" r="6.5" fill="#34D399" fill-opacity="0.85"/>
+    <text x="98" y="38" font-size="18" fill="#94A3B8">streamed query · 306 ms</text>
+
+    <g stroke="#FFFFFF" stroke-opacity="0.07">
+      <line x1="210" y1="64" x2="210" y2="318"/>
+      <line x1="298" y1="64" x2="298" y2="318"/>
+      <line x1="386" y1="64" x2="386" y2="318"/>
+      <line x1="474" y1="64" x2="474" y2="318"/>
+      <line x1="556" y1="64" x2="556" y2="318"/>
+    </g>
+    <g font-size="15" fill="#64748B" text-anchor="middle">
+      <text x="210" y="342">0</text>
+      <text x="298" y="342">75 ms</text>
+      <text x="386" y="342">150 ms</text>
+      <text x="474" y="342">225 ms</text>
+      <text x="548" y="342">300 ms</text>
+    </g>
+
+    <g font-size="19">
+      <text x="28" y="98" fill="#E2E8F0">GET /trpc</text>
+      <rect x="210" y="83" width="346" height="20" rx="10" fill="url(#barHttp)" opacity="0.9"/>
+
+      <text x="44" y="150" fill="#FFFFFF" font-weight="600">chat</text>
+      <rect x="212" y="135" width="342" height="20" rx="10" fill="url(#barProc)" filter="url(#glow)" opacity="0.65"/>
+      <rect x="212" y="135" width="342" height="20" rx="10" fill="url(#barProc)"/>
+      <rect x="212" y="135" width="342" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.28"/>
+
+      <text x="60" y="202" fill="#CBD5E1">llm.chunk.0</text>
+      <rect x="214" y="187" width="110" height="20" rx="10" fill="url(#barChild)"/>
+      <text x="60" y="250" fill="#CBD5E1">llm.chunk.1</text>
+      <rect x="328" y="235" width="110" height="20" rx="10" fill="url(#barChild)"/>
+      <text x="60" y="298" fill="#CBD5E1">llm.chunk.2</text>
+      <rect x="442" y="283" width="110" height="20" rx="10" fill="url(#barChild)"/>
+    </g>
+    <g stroke="#FFFFFF" stroke-opacity="0.2" fill="none" stroke-width="1.2">
+      <path d="M 32 108 V 144 H 38"/>
+      <path d="M 48 160 V 292 H 54"/>
+      <path d="M 48 196 H 54"/>
+      <path d="M 48 244 H 54"/>
+    </g>
+  </g>
+  <text x="668" y="458" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#94A3B8">outcome=completed · chunks=3</text>
+</svg>
