@@ -1,5 +1,6 @@
-import { context, trace, type Span } from '@opentelemetry/api';
+import { context, propagation, trace, type Span, type SpanContext } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
+import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import {
   InMemorySpanExporter,
   type ReadableSpan,
@@ -16,12 +17,14 @@ export const provider = new TracerProvider({
 export function registerOtel(): void {
   trace.setGlobalTracerProvider(provider);
   context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
+  propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 }
 
 /** Removes every global registration, as if no SDK had ever been installed. */
 export function unregisterOtel(): void {
   trace.disable();
   context.disable();
+  propagation.disable();
 }
 
 export const testTracer = (): ReturnType<typeof trace.getTracer> => trace.getTracer('test');
@@ -72,3 +75,9 @@ export const spanNamed = (name: string): Promise<ReadableSpan> =>
   waitForSpan((s) => s.name === name);
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** Formats a span context as a W3C traceparent value. */
+export function toTraceparent(spanContext: SpanContext): string {
+  const flags = spanContext.traceFlags.toString(16).padStart(2, '0');
+  return `00-${spanContext.traceId}-${spanContext.spanId}-${flags}`;
+}

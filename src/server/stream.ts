@@ -4,6 +4,7 @@ import {
   ATTR_TRPC_STREAM_FIRST_CHUNK_MS,
   ATTR_TRPC_STREAM_OUTCOME,
 } from '../shared/attributes';
+import type { WaitUntil } from './context';
 import { recordError, type IsError } from './errors';
 
 export type StreamOutcome = 'completed' | 'cancelled' | 'error';
@@ -13,7 +14,7 @@ export interface TraceStreamOptions {
   /** When it aborts, the span ends as cancelled even if nobody consumes the stream. */
   signal?: AbortSignal | undefined;
   /** Serverless platforms: keeps the runtime alive until the stream has ended. */
-  waitUntil?: ((promise: Promise<unknown>) => void) | undefined;
+  waitUntil?: WaitUntil | undefined;
   /** `performance.now()` at the moment the procedure span started. */
   startedAt: number;
 }
