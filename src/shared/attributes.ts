@@ -25,3 +25,8 @@ export const ATTR_TRPC_STREAM_FIRST_CHUNK_MS = 'trpc.stream.first_chunk_ms';
 
 /** Value of `rpc.system.name`. */
 export const RPC_SYSTEM_TRPC = 'trpc';
+
+/** Top-level field names of the procedure input. Written only with `input: 'keys'`. */
+export const ATTR_TRPC_INPUT_KEYS = 'trpc.input.keys';
+/** What the user's `input` function returned, as JSON, cut at 2 KB. Written only then. */
+export const ATTR_TRPC_INPUT = 'trpc.input';

@@ -1,0 +1,5 @@
+name = "trpc-otel-workers-test"
+main = "worker.ts"
+compatibility_date = "2026-10-01"
+# @microlabs/otel-cf-workers needs Node.js compatibility; trpc-otel itself does not.
+compatibility_flags = ["nodejs_compat"]
