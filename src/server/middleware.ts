@@ -3,6 +3,7 @@ import {
   diag,
   SpanKind,
   trace,
+  type Context,
   type Span,
   type Tracer,
   type TracerProvider,
@@ -14,12 +15,25 @@ import {
   ATTR_TRPC_PROCEDURE_TYPE,
   RPC_SYSTEM_TRPC,
 } from '../shared/attributes';
+import { readOtelContext, type OtelContextOptions, type WaitUntil } from './context';
 import { defaultIsError, recordError, type IsError } from './errors';
+import { resolveParent, type RemoteContextMode, type ResolvedParent } from './remote';
 import { isAsyncIterable, traceStream } from './stream';
 
 const TRACER_NAME = 'trpc-otel';
 
 export interface OtelMiddlewareOptions {
+  /**
+   * How to treat trace context sent by the client (`traceparent` / `trpc-traceparent`).
+   * - `parent` (default): continue the client's trace.
+   * - `link`: start a new trace with a span link to the client span. Use it for public APIs
+   *   whose callers you do not trust.
+   * - `ignore`: do not read it.
+   *
+   * When a span is already active, typically from HTTP instrumentation, it always stays the
+   * parent and the client span is added as a link. Needs `otelContext()` in `createContext`.
+   */
+  remoteContext?: RemoteContextMode;
   /**
    * Decides whether a TRPCError counts as a server error. Server errors get `error.type`,
    * an exception event and the ERROR status. By default the codes that map to HTTP 5xx,
@@ -38,6 +52,10 @@ export interface OtelMiddlewareOptions {
 export interface OtelMiddlewareArgs<TResult> {
   path: string;
   type: TRPCProcedureType;
+  /** Read only for what `otelContext()` stored under its symbol key. */
+  ctx?: unknown;
+  /** Position of this call in a batch request; tRPC passes it from 11.10.0. */
+  batchIndex?: number;
   signal?: AbortSignal | undefined;
   next: () => Promise<TResult>;
 }
@@ -60,6 +78,7 @@ interface MiddlewareResultLike {
  */
 export function otelMiddleware(options: OtelMiddlewareOptions = {}): OtelMiddleware {
   const isError = options.isError ?? defaultIsError;
+  const remoteContext = options.remoteContext ?? 'parent';
   let tracer: Tracer | undefined;
   const getTracer = (): Tracer =>
     (tracer ??= (options.tracerProvider ?? trace.getTracerProvider()).getTracer(TRACER_NAME));
@@ -69,13 +88,19 @@ export function otelMiddleware(options: OtelMiddlewareOptions = {}): OtelMiddlew
   ): Promise<TResult> {
     let span: Span;
     let startedAt: number;
-    const parent = context.active();
+    let waitUntil: WaitUntil | undefined;
+    let parent = context.active();
     try {
       startedAt = performance.now();
+      const info = readOtelContext(opts.ctx);
+      waitUntil = info?.waitUntil;
+      const resolved = safeResolveParent(parent, remoteContext, info, opts.batchIndex);
+      parent = resolved.parent;
       span = getTracer().startSpan(
         opts.path,
         {
           kind: SpanKind.SERVER,
+          links: resolved.links,
           attributes: {
             [ATTR_RPC_SYSTEM_NAME]: RPC_SYSTEM_TRPC,
             [ATTR_RPC_METHOD]: opts.path,
@@ -109,6 +134,7 @@ export function otelMiddleware(options: OtelMiddlewareOptions = {}): OtelMiddlew
         const data = traceStream(outcome.data, span, spanContext, {
           isError,
           signal: opts.signal,
+          waitUntil,
           startedAt,
         });
         handedOff = true;
@@ -122,6 +148,20 @@ export function otelMiddleware(options: OtelMiddlewareOptions = {}): OtelMiddlew
     }
     return result;
   };
+}
+
+function safeResolveParent(
+  active: Context,
+  mode: RemoteContextMode,
+  info: OtelContextOptions | undefined,
+  batchIndex: number | undefined,
+): ResolvedParent {
+  try {
+    return resolveParent(active, mode, info?.headers, batchIndex ?? 0);
+  } catch (ownError) {
+    diag.warn('trpc-otel: failed to read the client trace context', ownError);
+    return { parent: active, links: [] };
+  }
 }
 
 function safely(fn: () => void): void {
