@@ -1,4 +1,9 @@
 // Every span attribute name this package writes. Do not spell these out anywhere else.
+//
+// The OTel names are copied from @opentelemetry/semantic-conventions instead of imported,
+// because the package has no runtime dependency besides @opentelemetry/api. Importing it
+// would also clash on Cloudflare Workers, where @microlabs/otel-cf-workers needs 1.33.0.
+// test/attributes.test.ts checks the copies against the stable conventions.
 
 /** OTel RPC semconv: the RPC system. Always `trpc` for this package. */
 export const ATTR_RPC_SYSTEM_NAME = 'rpc.system.name';

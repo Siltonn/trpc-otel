@@ -1,9 +1,9 @@
 import { diag, SpanStatusCode, type Span } from '@opentelemetry/api';
-import type { TRPCError } from '@trpc/server';
+import type { TRPC_ERROR_CODE_KEY, TRPCError } from '@trpc/server';
 import { ATTR_ERROR_TYPE, ATTR_RPC_STATUS_CODE } from '../shared/attributes';
 
 /** Codes that map to an HTTP 5xx status, plus TIMEOUT. */
-const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
+const SERVER_ERROR_CODES: ReadonlySet<TRPC_ERROR_CODE_KEY> = new Set<TRPC_ERROR_CODE_KEY>([
   'INTERNAL_SERVER_ERROR',
   'NOT_IMPLEMENTED',
   'BAD_GATEWAY',
@@ -11,6 +11,9 @@ const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
   'GATEWAY_TIMEOUT',
   'TIMEOUT',
 ]);
+
+/** What tRPC reports for anything thrown that is not a TRPCError. */
+const UNKNOWN_ERROR_CODE: TRPC_ERROR_CODE_KEY = 'INTERNAL_SERVER_ERROR';
 
 export type IsError = (error: TRPCError) => boolean;
 
@@ -42,7 +45,7 @@ function decide(error: TRPCError, isError: IsError): boolean {
  */
 export function recordError(span: Span, error: unknown, isError: IsError): void {
   const trpcError = isTRPCError(error) ? error : undefined;
-  const code = trpcError?.code ?? 'INTERNAL_SERVER_ERROR';
+  const code: TRPC_ERROR_CODE_KEY = trpcError?.code ?? UNKNOWN_ERROR_CODE;
   span.setAttribute(ATTR_RPC_STATUS_CODE, code);
 
   if (trpcError && !decide(trpcError, isError)) return;

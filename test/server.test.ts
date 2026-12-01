@@ -1,5 +1,5 @@
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
-import { initTRPC } from '@trpc/server';
+import { initTRPC, type TRPC_ERROR_CODE_KEY } from '@trpc/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { otelMiddleware } from '../src/server';
 import {
@@ -70,27 +70,30 @@ describe.each(adapters)('%s adapter', (adapter) => {
     ['BAD_GATEWAY', true],
     ['SERVICE_UNAVAILABLE', true],
     ['GATEWAY_TIMEOUT', true],
-  ] as const)('2: %s is recorded, counts as server error: %s', async (code, serverError) => {
-    const client = createClient(harness, 'httpLink');
-    await expect(client.fail.query(code)).rejects.toMatchObject({ data: { code } });
+  ] as const satisfies ReadonlyArray<readonly [TRPC_ERROR_CODE_KEY, boolean]>)(
+    '2: %s is recorded, counts as server error: %s',
+    async (code, serverError) => {
+      const client = createClient(harness, 'httpLink');
+      await expect(client.fail.query(code)).rejects.toMatchObject({ data: { code } });
 
-    const span = await spanNamed('fail');
-    expect(span.attributes['rpc.status_code']).toBe(code);
-    // error.type, the exception event and the ERROR status appear together or not at all.
-    expect({
-      errorType: span.attributes['error.type'],
-      status: span.status,
-      events: span.events.map((e) => e.name),
-    }).toEqual(
-      serverError
-        ? {
-            errorType: code,
-            status: { code: SpanStatusCode.ERROR, message: `failed with ${code}` },
-            events: ['exception'],
-          }
-        : { errorType: undefined, status: { code: SpanStatusCode.UNSET }, events: [] },
-    );
-  });
+      const span = await spanNamed('fail');
+      expect(span.attributes['rpc.status_code']).toBe(code);
+      // error.type, the exception event and the ERROR status appear together or not at all.
+      expect({
+        errorType: span.attributes['error.type'],
+        status: span.status,
+        events: span.events.map((e) => e.name),
+      }).toEqual(
+        serverError
+          ? {
+              errorType: code,
+              status: { code: SpanStatusCode.ERROR, message: `failed with ${code}` },
+              events: ['exception'],
+            }
+          : { errorType: undefined, status: { code: SpanStatusCode.UNSET }, events: [] },
+      );
+    },
+  );
 
   it('2: a plain Error becomes INTERNAL_SERVER_ERROR and counts as server error', async () => {
     const client = createClient(harness, 'httpLink');
