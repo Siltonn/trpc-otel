@@ -5,7 +5,7 @@ const config: UserConfig = defineConfig({
     'server/index': 'src/server/index.ts',
     'client/index': 'src/client/index.ts',
   },
-  format: ['esm', 'cjs'],
+  format: 'esm',
   platform: 'neutral',
   target: 'es2022',
   dts: true,
