@@ -3,7 +3,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createTRPCClient, httpBatchStreamLink } from '@trpc/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startCollector, type CollectedSpan, type Collector } from './collector';
+import { startCollector, type CollectedSpan, type Collector } from '../helpers/collector';
 import type { WorkerRouter } from './worker';
 
 const CHUNK_MS = 100;

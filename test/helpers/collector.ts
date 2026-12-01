@@ -1,4 +1,5 @@
-// A minimal OTLP/HTTP JSON receiver that keeps every span it is sent, for workers.test.ts.
+// A minimal OTLP/HTTP JSON receiver that keeps every span it is sent. Used by the Workers test
+// and by scripts/verify-next.ts.
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -7,9 +8,14 @@ export interface CollectedSpan {
   spanId: string;
   traceId: string;
   parentSpanId: string | undefined;
+  /** OTLP SpanKind: 1 internal, 2 server, 3 client. */
+  kind: number;
   durationMs: number;
   statusCode: number;
   attributes: Record<string, unknown>;
+  /** Span ids this span links to. */
+  links: string[];
+  serviceName: string | undefined;
 }
 
 interface OtlpValue {
@@ -24,6 +30,8 @@ interface OtlpSpan {
   spanId: string;
   traceId: string;
   parentSpanId?: string;
+  kind?: number;
+  links?: { spanId: string }[];
   startTimeUnixNano: string;
   endTimeUnixNano: string;
   status?: { code?: number };
@@ -31,7 +39,10 @@ interface OtlpSpan {
 }
 
 interface OtlpBody {
-  resourceSpans?: { scopeSpans?: { spans?: OtlpSpan[] }[] }[];
+  resourceSpans?: {
+    resource?: { attributes?: { key: string; value: OtlpValue }[] };
+    scopeSpans?: { spans?: OtlpSpan[] }[];
+  }[];
 }
 
 const toValue = (value: OtlpValue): unknown =>
@@ -55,6 +66,8 @@ export async function startCollector(): Promise<Collector> {
       try {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as OtlpBody;
         for (const resource of body.resourceSpans ?? []) {
+          const serviceName = resource.resource?.attributes?.find((a) => a.key === 'service.name')
+            ?.value.stringValue;
           for (const scope of resource.scopeSpans ?? []) {
             for (const span of scope.spans ?? []) {
               spans.push({
@@ -62,6 +75,9 @@ export async function startCollector(): Promise<Collector> {
                 spanId: span.spanId,
                 traceId: span.traceId,
                 parentSpanId: span.parentSpanId || undefined,
+                kind: span.kind ?? 0,
+                links: (span.links ?? []).map((link) => link.spanId),
+                serviceName,
                 durationMs:
                   Number(BigInt(span.endTimeUnixNano) - BigInt(span.startTimeUnixNano)) / 1e6,
                 statusCode: span.status?.code ?? 0,
