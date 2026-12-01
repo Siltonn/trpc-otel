@@ -76,6 +76,7 @@ trpc-otel only talks to the OpenTelemetry API. Your app registers the SDK that s
 - **Node.js:** follow the [OpenTelemetry JavaScript getting started guide](https://opentelemetry.io/docs/languages/js/getting-started/nodejs/), with HTTP instrumentation, so procedure spans sit under the request span.
 - **Next.js:** register the SDK in [`instrumentation.ts`](https://nextjs.org/docs/app/guides/open-telemetry). See [`examples/next`](examples/next).
 - **Cloudflare Workers:** see [Platform notes](#platform-notes).
+- **Backend recipes:** [Sentry](docs/recipes/sentry.md) and [PostHog](docs/recipes/posthog.md), each checked against real trpc-otel traces.
 
 > [!IMPORTANT]
 > **ES module apps:** HTTP and Express instrumentation only patch ES modules after `register('@opentelemetry/instrumentation/hook.mjs', import.meta.url)` has run, in a file preloaded with `node --import ./instrumentation.ts server.ts`. Without the hook they silently create no spans. [`examples/express/instrumentation.ts`](examples/express/instrumentation.ts) shows the setup.
