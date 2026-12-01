@@ -1,3 +1,3 @@
-// Entry point for `trpc-otel/server`. Exports are added in later steps.
-// oxlint-disable-next-line unicorn/require-module-specifiers
-export {};
+export { otelMiddleware } from './middleware';
+export type { OtelMiddleware, OtelMiddlewareArgs, OtelMiddlewareOptions } from './middleware';
+export type { IsError } from './errors';
