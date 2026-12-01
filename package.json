@@ -3,8 +3,15 @@
   "version": "0.0.0",
   "description": "OpenTelemetry tracing for tRPC v11: one span per procedure, streaming-aware, with client-to-server propagation inside batches.",
   "keywords": [
+    "apm",
+    "cloudflare-workers",
+    "distributed-tracing",
+    "nextjs",
+    "observability",
     "opentelemetry",
     "otel",
+    "spans",
+    "streaming",
     "tracing",
     "trpc"
   ],
