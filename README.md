@@ -27,7 +27,8 @@ import { otelMiddleware } from 'trpc-otel/server';
 const t = initTRPC.create();
 
 export const router = t.router;
-export const publicProcedure = t.procedure.use(otelMiddleware()); // first .use(), before your other middlewares
+// The first .use(), so its span covers your other middlewares.
+export const publicProcedure = t.procedure.use(otelMiddleware());
 ```
 
 That is the whole basic setup. Spans appear once your app registers an OpenTelemetry SDK ([step 1](#1-register-an-opentelemetry-sdk)); without one, trpc-otel does nothing and throws nothing.
