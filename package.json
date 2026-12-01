@@ -8,6 +8,10 @@
     "tracing",
     "trpc"
   ],
+  "homepage": "https://github.com/Siltonn/trpc-otel#readme",
+  "bugs": {
+    "url": "https://github.com/Siltonn/trpc-otel/issues"
+  },
   "license": "MIT",
   "author": "Elmer",
   "repository": {
