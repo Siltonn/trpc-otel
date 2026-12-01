@@ -12,6 +12,10 @@ updates:
       tooling:
         patterns: ['*']
         exclude-patterns: ['@trpc/*', '@opentelemetry/*']
+    ignore:
+      # @types/node follows the lowest supported Node major (engines.node), not the latest.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
