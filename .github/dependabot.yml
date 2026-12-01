@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      trpc:
+        patterns: ['@trpc/*']
+      opentelemetry:
+        patterns: ['@opentelemetry/*']
+      tooling:
+        patterns: ['*']
+        exclude-patterns: ['@trpc/*', '@opentelemetry/*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

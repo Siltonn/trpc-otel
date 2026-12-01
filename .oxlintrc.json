@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "typescript/consistent-type-imports": "error",
+    "import/no-cycle": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["node:*"],
+                "message": "src/ must run on Node, Bun, Deno, Workers and browsers. No node: imports."
+              },
+              {
+                "group": [
+                  "@trpc/server/unstable-core-do-not-import",
+                  "@trpc/server/unstable-core-do-not-import/*"
+                ],
+                "message": "Do not depend on tRPC internals. Use structural types."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "ignorePatterns": ["dist/**"]
+}
