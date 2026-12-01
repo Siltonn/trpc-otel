@@ -7,6 +7,7 @@ import {
   type Tracer,
   type TracerProvider,
 } from '@opentelemetry/api';
+import type { TRPCProcedureType } from '@trpc/server';
 import {
   ATTR_RPC_METHOD,
   ATTR_RPC_SYSTEM_NAME,
@@ -30,19 +31,23 @@ export interface OtelMiddlewareOptions {
 }
 
 /**
- * The subset of tRPC's middleware arguments this package reads. It is a structural type so
- * we never depend on tRPC's internal types; `TResult` is inferred from tRPC's `next`.
+ * The subset of tRPC's middleware arguments this package reads. Field types come from tRPC's
+ * public exports; the shape itself is structural, so it works on any procedure whatever its
+ * context or meta. `TResult` is inferred from tRPC's `next`.
  */
 export interface OtelMiddlewareArgs<TResult> {
   path: string;
-  type: string;
+  type: TRPCProcedureType;
   signal?: AbortSignal | undefined;
   next: () => Promise<TResult>;
 }
 
 export type OtelMiddleware = <TResult>(opts: OtelMiddlewareArgs<TResult>) => Promise<TResult>;
 
-/** The only fields of tRPC's middleware result this package reads or writes. */
+/**
+ * The only fields of tRPC's middleware result this package reads or writes. tRPC does not
+ * export its `MiddlewareResult` type publicly, so this stays structural.
+ */
 interface MiddlewareResultLike {
   ok: boolean;
   data?: unknown;
