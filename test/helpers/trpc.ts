@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { context, SpanKind, trace } from '@opentelemetry/api';
+import { context, ROOT_CONTEXT, SpanKind, trace } from '@opentelemetry/api';
 import { initTRPC, TRPCError, type TRPC_ERROR_CODE_KEY } from '@trpc/server';
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import { createHTTPHandler } from '@trpc/server/adapters/standalone';
@@ -10,8 +10,8 @@ import {
   httpBatchStreamLink,
   httpLink,
   type HTTPHeaders,
-  type Operation,
 } from '@trpc/client';
+import { otelLink, traceHeaders, type TraceHeadersOptions } from '../../src/client';
 import {
   otelContext,
   otelMiddleware,
@@ -99,13 +99,17 @@ export async function serve(
   const createContext = (headers: Headers | Record<string, string | string[] | undefined>) =>
     withOtelContext ? otelContext({ headers, waitUntil: options.waitUntil }) : {};
 
-  /** Runs one request, inside a simulated HTTP server span when asked. */
+  /**
+   * Runs one request, inside a simulated HTTP server span when asked. Always starts from the
+   * root context: the fetch adapter runs in the client's process and async context, and the
+   * server must not see the client's active span, just as a real server in another process.
+   */
   const instrument = <T>(run: () => Promise<T>, onDone: (end: () => void) => void): Promise<T> => {
     requests++;
-    if (!options.httpSpan) return run();
-    const span = testTracer().startSpan(HTTP_SPAN_NAME, { kind: SpanKind.SERVER });
+    if (!options.httpSpan) return context.with(ROOT_CONTEXT, run);
+    const span = testTracer().startSpan(HTTP_SPAN_NAME, { kind: SpanKind.SERVER }, ROOT_CONTEXT);
     onDone(() => span.end());
-    return context.with(trace.setSpan(context.active(), span), run);
+    return context.with(trace.setSpan(ROOT_CONTEXT, span), run);
   };
 
   if (adapter === 'fetch') {
@@ -155,22 +159,13 @@ export async function serve(
 
 export type LinkName = 'httpLink' | 'httpBatchLink' | 'httpBatchStreamLink';
 
-/**
- * Stand-in for the client entry (PR 4): each call can carry a `traceparent` in its
- * operation context, and the headers callback writes `trpc-traceparent` in batch order plus
- * the standard `traceparent` for the first call.
- */
-function manualTraceHeaders(ops: Operation[]): HTTPHeaders {
-  const values = ops.map((op) => (op.context['traceparent'] as string | undefined) ?? '');
-  const headers: Record<string, string> = {};
-  if (values.some(Boolean)) headers['trpc-traceparent'] = values.join(',');
-  if (values[0]) headers['traceparent'] = values[0];
-  return headers;
-}
-
 export interface ClientOptions {
-  /** Extra headers sent with every request; they replace the generated trace headers. */
+  /** Put `otelLink()` first and pass `traceHeaders` to the HTTP link, as the README says. */
+  otel?: boolean;
+  /** Headers sent with every request. They win over the trace headers on a name clash. */
   headers?: Record<string, string>;
+  /** Replaces the harness's fetch, for tests that inspect outgoing requests. */
+  fetch?: typeof fetch;
 }
 
 export function createClient(
@@ -178,16 +173,18 @@ export function createClient(
   link: LinkName = 'httpBatchStreamLink',
   options: ClientOptions = {},
 ) {
-  const base = { url: harness.url, fetch: harness.fetch };
+  const base = { url: harness.url, fetch: options.fetch ?? harness.fetch };
+  const headers = (opts: TraceHeadersOptions): HTTPHeaders => ({
+    ...(options.otel ? traceHeaders(opts) : {}),
+    ...options.headers,
+  });
   const terminating =
     link === 'httpLink'
-      ? httpLink({ ...base, headers: ({ op }) => headersFor([op], options) })
+      ? httpLink({ ...base, headers })
       : link === 'httpBatchLink'
-        ? httpBatchLink({ ...base, headers: ({ opList }) => headersFor(opList, options) })
-        : httpBatchStreamLink({ ...base, headers: ({ opList }) => headersFor(opList, options) });
-  return createTRPCClient<AppRouter>({ links: [terminating] });
-}
-
-function headersFor(ops: readonly Operation[], options: ClientOptions): HTTPHeaders {
-  return { ...manualTraceHeaders([...ops]), ...options.headers };
+        ? httpBatchLink({ ...base, headers })
+        : httpBatchStreamLink({ ...base, headers });
+  return createTRPCClient<AppRouter>({
+    links: options.otel ? [otelLink(), terminating] : [terminating],
+  });
 }

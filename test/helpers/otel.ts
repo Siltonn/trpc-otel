@@ -1,4 +1,11 @@
-import { context, propagation, trace, type Span, type SpanContext } from '@opentelemetry/api';
+import {
+  context,
+  propagation,
+  SpanKind,
+  trace,
+  type Span,
+  type SpanContext,
+} from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import {
@@ -81,3 +88,14 @@ export function toTraceparent(spanContext: SpanContext): string {
   const flags = spanContext.traceFlags.toString(16).padStart(2, '0');
   return `00-${spanContext.traceId}-${spanContext.spanId}-${flags}`;
 }
+
+/** Finished spans of one kind, optionally filtered by name. */
+export function spansOfKind(kind: SpanKind, name?: string): ReadableSpan[] {
+  return finishedSpans().filter((s) => s.kind === kind && (name === undefined || s.name === name));
+}
+
+export const serverSpanNamed = (name: string): Promise<ReadableSpan> =>
+  waitForSpan((s) => s.kind === SpanKind.SERVER && s.name === name);
+
+export const clientSpanNamed = (name: string): Promise<ReadableSpan> =>
+  waitForSpan((s) => s.kind === SpanKind.CLIENT && s.name === name);
