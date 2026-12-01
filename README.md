@@ -1,17 +1,10 @@
-<p align="center">
-  <img src="docs/images/hero.svg" alt="trpc-otel: OpenTelemetry tracing for tRPC v11" width="100%">
-</p>
+# trpc-otel
 
-<p align="center">
-  <a href="https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml"><img src="https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tRPC-v11-398CCB" alt="tRPC v11">
-  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
-</p>
+**OpenTelemetry tracing for tRPC v11.** One span per procedure, streams traced end to end, every call in a batch on its own trace, and errors that match your alerts.
 
-<p align="center">
-  <b>One OpenTelemetry span per tRPC procedure.</b><br>
-  Streams traced end to end, every call in a batch on its own trace, and errors that match your alerts.
-</p>
+[![CI](https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml/badge.svg)](https://github.com/Siltonn/trpc-otel/actions/workflows/ci.yml)
+![tRPC v11](https://img.shields.io/badge/tRPC-v11-398CCB)
+![MIT license](https://img.shields.io/badge/license-MIT-blue)
 
 ## Quick start
 
@@ -38,7 +31,7 @@ Requires `@trpc/server` 11.10 or later and Node.js 22.12 or later. Also runs on 
 ## How it fits
 
 <p align="center">
-  <img src="docs/images/architecture.svg" alt="The caller's otelLink and traceHeaders send trace headers over HTTP; on the server, otelContext passes them to otelMiddleware, which creates a span per procedure through the OpenTelemetry API; your SDK exports the spans." width="100%">
+  <img src="docs/images/architecture.svg" alt="Caller (otelLink and traceHeaders, optional) to tRPC server (otelMiddleware and otelContext) to the OpenTelemetry API to your SDK to your backend. trpc-otel is the caller and server part." width="100%">
 </p>
 
 - **`otelMiddleware()`** is the core: one SERVER span per procedure call, named after its path.
@@ -51,7 +44,7 @@ Requires `@trpc/server` 11.10 or later and Node.js 22.12 or later. Also runs on 
 ### Streams are traced end to end
 
 <p align="center">
-  <img src="docs/images/streaming.svg" alt="A typical middleware ends a streamed procedure's span after 5 ms, leaving its chunk spans without a parent. trpc-otel keeps the span open for the whole 305 ms stream, with the chunk spans as children." width="100%">
+  <img src="docs/images/streaming.svg" alt="A typical middleware ends a streamed procedure's span when next() returns, leaving its chunk spans without a parent. trpc-otel keeps the span open for the whole stream, with the chunk spans as children." width="100%">
 </p>
 
 When a procedure returns an async generator, tRPC's `next()` returns before the first chunk is produced. A middleware that ends its span there records 5 ms for a 300 ms stream, never sees errors thrown mid-stream, and leaves the spans created inside the generator without a parent. trpc-otel keeps the span open until the stream completes, fails or the client disconnects. It records how the stream ended and how many chunks it sent.
