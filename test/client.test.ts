@@ -1,5 +1,5 @@
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
-import { createTRPCClient, httpBatchLink, type TRPCLink } from '@trpc/client';
+import { createTRPCClient, httpBatchLink, type Operation, type TRPCLink } from '@trpc/client';
 import { observable } from '@trpc/server/observable';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { otelLink, traceHeaders } from '../src/client';
@@ -187,7 +187,14 @@ describe('otelLink with subscriptions', () => {
 
 describe('traceHeaders', () => {
   it('returns {} when no operation has a span', () => {
-    const op = { context: {} };
+    const op: Operation = {
+      id: 1,
+      type: 'query',
+      input: undefined,
+      path: 'greeting',
+      context: {},
+      signal: undefined,
+    };
     expect(traceHeaders({ op })).toEqual({});
     expect(traceHeaders({ opList: [op, op] })).toEqual({});
   });

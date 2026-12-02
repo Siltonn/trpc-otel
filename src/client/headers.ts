@@ -1,12 +1,13 @@
 import { diag, isSpanContextValid, propagation, trace } from '@opentelemetry/api';
 import { formatTraceparent, TRPC_TRACEPARENT_HEADER } from '../shared/traceparent';
-import { getOperationContext, type OperationLike } from './context';
+import type { Operation } from '@trpc/client';
+import { getOperationContext } from './context';
 
 /**
  * What tRPC passes to an HTTP link's `headers` callback: `httpLink` passes `{ op }`,
  * `httpBatchLink` and `httpBatchStreamLink` pass `{ opList }`.
  */
-export type TraceHeadersOptions = { op: OperationLike } | { opList: readonly OperationLike[] };
+export type TraceHeadersOptions = { op: Operation } | { opList: readonly Operation[] };
 
 /**
  * Trace headers for the operations in one HTTP request. Writes the standard headers of the
