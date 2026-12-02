@@ -1,5 +1,5 @@
 import { isSpanContextValid, trace, type Span } from '@opentelemetry/api';
-import type { TRPCDefaultErrorShape, TRPCError } from '@trpc/server';
+import type { TRPCDefaultErrorShape, TRPCErrorFormatter, TRPCErrorShape } from '@trpc/server';
 
 /**
  * The trace id of the span that recorded each error. errorFormatter runs after the procedure
@@ -33,15 +33,11 @@ export function traceIdFor(error: unknown): string | undefined {
   return active && isSpanContextValid(active) ? active.traceId : undefined;
 }
 
-/** The fields of tRPC's errorFormatter options this package reads. */
-export interface ErrorFormatterOptionsLike {
-  error: TRPCError;
-  shape: TRPCDefaultErrorShape;
-  type: string;
-  path: string | undefined;
-  input: unknown;
-  ctx: unknown;
-}
+/**
+ * tRPC's errorFormatter options, for any context. tRPC does not export the options type by
+ * name, so it is read from `TRPCErrorFormatter`.
+ */
+export type ErrorFormatterOptionsLike = Parameters<TRPCErrorFormatter<unknown, TRPCErrorShape>>[0];
 
 /** What `withTraceId` adds to the error shape's `data`. */
 export interface TraceIdData {

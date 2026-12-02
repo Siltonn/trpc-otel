@@ -1,4 +1,5 @@
 import type { Context } from '@opentelemetry/api';
+import type { Operation } from '@trpc/client';
 
 /**
  * Key under which `otelLink` stores the client span's context on `op.context`, where
@@ -6,16 +7,11 @@ import type { Context } from '@opentelemetry/api';
  */
 const SPAN_CONTEXT_KEY: unique symbol = Symbol.for('trpc-otel.client-span-context');
 
-/** The only part of a tRPC operation this package reads or writes. */
-export interface OperationLike {
-  context: object;
-}
-
-export function setOperationContext(op: OperationLike, value: Context): void {
+export function setOperationContext(op: Operation, value: Context): void {
   (op.context as Record<symbol, unknown>)[SPAN_CONTEXT_KEY] = value;
 }
 
-export function getOperationContext(op: OperationLike | undefined): Context | undefined {
+export function getOperationContext(op: Operation | undefined): Context | undefined {
   const value = op ? (op.context as Record<symbol, unknown>)[SPAN_CONTEXT_KEY] : undefined;
   return value != null && typeof value === 'object' ? (value as Context) : undefined;
 }
