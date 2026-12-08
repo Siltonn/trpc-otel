@@ -8,10 +8,10 @@
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",
-    "@opentelemetry/exporter-trace-otlp-http": "0.301.2",
-    "@opentelemetry/instrumentation": "0.301.2",
-    "@opentelemetry/instrumentation-http": "0.301.2",
-    "@opentelemetry/sdk-node": "0.301.2",
+    "@opentelemetry/exporter-trace-otlp-http": "0.302.0",
+    "@opentelemetry/instrumentation": "0.302.0",
+    "@opentelemetry/instrumentation-http": "0.302.0",
+    "@opentelemetry/sdk-node": "0.302.0",
     "@trpc/client": "11.32.2",
     "@trpc/server": "11.32.2",
     "trpc-otel": "workspace:*"
