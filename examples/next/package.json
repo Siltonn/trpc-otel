@@ -16,7 +16,7 @@
     "@opentelemetry/sdk-trace": "3.1.1",
     "@trpc/client": "11.32.2",
     "@trpc/server": "11.32.2",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "trpc-otel": "workspace:*"
